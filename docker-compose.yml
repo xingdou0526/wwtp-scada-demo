@@ -11,6 +11,8 @@ services:
       WWTP_HOST: "0.0.0.0"
       WWTP_PORT: "3001"
       WWTP_BASE_PATH: "${WWTP_BASE_PATH:-}"
+      WWTP_ADMIN_USER: "${WWTP_ADMIN_USER:-admin}"
+      WWTP_ADMIN_PASS: "${WWTP_ADMIN_PASS:-admin123}"
       TZ: "Asia/Shanghai"
     volumes:
       - wwtp_data:/app/server/data

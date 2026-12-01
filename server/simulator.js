@@ -3,9 +3,13 @@ export const LIMITS = Object.freeze({
   doSetpointMin: 1.5,
   doSetpointMax: 3.0,
   doSetpointStep: 0.2,
+  emergencyStep: 0.3,
   airflowMin: 400,
   airflowMax: 2000,
   nh4InternalLimit: 1.0,
+  tnInternalLimit: 12.5,
+  lowTempThreshold: 15,
+  lowLoadNh4Max: 18,
   minExecuteInterval: 30, // tick
   reviewAfter: 30, // tick
 });
@@ -99,7 +103,10 @@ export function createSimulation(configuredLimits = LIMITS, { random = Math.rand
     // 出水响应滞后（时间常数约 90 分钟）
     effluent.nh4 += (nh4Equil - effluent.nh4) * 0.011;
     effluent.cod += (8 + inf.cod * 0.01 - effluent.cod) * 0.02;
-    effluent.tn += (10 + inf.nh4 * 0.08 - effluent.tn) * 0.02;
+    // 过曝气抑制反硝化：好氧区 DO 高于 2.2 mg/L 时，内回流带入多余溶解氧推高出水总氮
+    const overDoPenalty = Math.min(2.2, Math.max(0, bio.do - 2.2) * 0.85);
+    const tnEquil = 9.5 + inf.nh4 * 0.08 + overDoPenalty;
+    effluent.tn += (tnEquil - effluent.tn) * 0.025;
     effluent.tp = Math.max(0.05, 0.2 + noise(0.01));
   }
 
@@ -216,8 +223,10 @@ export function createSimulation(configuredLimits = LIMITS, { random = Math.rand
       tmp: state.membrane.tmp,
       power: state.blower.power,
       effNh4: state.effluent.nh4,
+      effTn: state.effluent.tn,
       flow: state.influent.flow,
       infNh4: state.influent.nh4,
+      infNh4Load: (state.influent.flow * state.influent.nh4) / 1000,
       temp: state.influent.temp,
     };
   }

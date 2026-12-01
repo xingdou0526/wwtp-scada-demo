@@ -53,9 +53,10 @@ function doQualityNote(value: number | null, target: number, quality: Quality, f
   return airflowBad ? `${doNote} · 风量反馈异常` : doNote;
 }
 
-function nh4Status(value: number, limit: number): Status {
-  if (value >= limit) return "danger";
-  return value >= limit * 0.5 ? "warning" : "normal";
+function outletStatus(nh4: number, nh4Limit: number, tn: number, tnLimit: number): Status {
+  if (nh4 >= nh4Limit || tn >= 15) return "danger";
+  if (nh4 >= nh4Limit * 0.5 || tn >= tnLimit) return "warning";
+  return "normal";
 }
 
 export function buildProcessStages(state: SimState, limits: RuleLimits) {
@@ -96,8 +97,9 @@ export function buildProcessStages(state: SimState, limits: RuleLimits) {
       description: "观察进水流量、水质与水温，识别负荷变化。",
       metrics: [
         ["瞬时流量", influent.flow.toFixed(0), "m³/h"],
-        ["COD", influent.cod.toFixed(1), "mg/L"],
         ["进水氨氮", influent.nh4.toFixed(1), "mg/L"],
+        ["氨氮负荷", ((influent.flow * influent.nh4) / 1000).toFixed(1), "kg/h"],
+        ["COD", influent.cod.toFixed(1), "mg/L"],
         ["水温", influent.temp.toFixed(0), "℃"],
       ],
       trend: { key: "flow", color: "var(--primary)" },
@@ -133,13 +135,14 @@ export function buildProcessStages(state: SimState, limits: RuleLimits) {
       id: "outlet",
       title: "消毒出水",
       icon: ShieldCheck,
-      description: "对照当前内控值观察出水氨氮及相关水质指标。",
-      status: nh4Status(effluent.nh4, limits.nh4InternalLimit),
+      description: "对照当前内控值观察出水氨氮、总氮及相关水质指标。",
+      status: outletStatus(effluent.nh4, limits.nh4InternalLimit, effluent.tn, limits.tnInternalLimit),
       metrics: [
         ["出水氨氮", effluent.nh4.toFixed(2), "mg/L"],
+        ["出水总氮", effluent.tn.toFixed(1), "mg/L"],
         ["氨氮内控值", String(limits.nh4InternalLimit), "mg/L"],
+        ["总氮内控值", String(limits.tnInternalLimit), "mg/L"],
         ["出水 COD", effluent.cod.toFixed(1), "mg/L"],
-        ["总氮", effluent.tn.toFixed(1), "mg/L"],
         ["总磷", effluent.tp.toFixed(2), "mg/L"],
       ],
       trend: { key: "effNh4", color: "var(--chart-nh4)", reference: { value: limits.nh4InternalLimit, label: "氨氮内控" } },

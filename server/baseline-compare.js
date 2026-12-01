@@ -52,12 +52,14 @@ function simulatePolicy({ limits, seed, scenario, activeMinutes, accept }) {
   const kwh = sim.state.blower.energyKwh - startEnergy;
   const minDo = Math.min(...samples.map((s) => s.do));
   const maxNh4 = Math.max(...samples.map((s) => s.effNh4));
+  const maxTn = Math.max(...samples.map((s) => s.effTn));
   const overLimitMinutes = samples.filter((s) => s.effNh4 > limits.nh4InternalLimit).length;
 
   return {
     kwh: round2(kwh),
     minDo: round2(minDo),
     maxNh4: round2(maxNh4),
+    maxTn: round2(maxTn),
     overLimitMinutes,
     operations: advisor.operations.length,
     finalSetpoint: sim.state.bio.doSetpoint,
@@ -69,14 +71,14 @@ export function runBaselineCompare(limits = LIMITS, seed = DEFAULT_COMPARE_SEED)
     {
       key: "night",
       title: "夜间低负荷节能",
-      description: "持续 180 仿真分钟低负荷工况，验证在出水氨氮达标裕量充足时的曝气节能潜力。",
+      description: "持续 180 仿真分钟低负荷工况，验证在出水氨氮达标裕量充足时的曝气节能潜力与控氧降总氮收益。",
       scenario: "night",
       activeMinutes: COMPARE_MINUTES,
     },
     {
       key: "shock",
       title: "进水氨氮冲击保达标",
-      description: "模拟 60 分钟高氨氮冲击并持续观测 180 仿真分钟，验证及时提曝气对抑制出水峰值与超内控时长的作用。",
+      description: "模拟 60 分钟高氨氮冲击并持续观测 180 仿真分钟，验证多参数分级提曝气对抑制出水峰值与超内控时长的作用。",
       scenario: "shock",
       activeMinutes: 60,
     },
@@ -98,6 +100,7 @@ export function runBaselineCompare(limits = LIMITS, seed = DEFAULT_COMPARE_SEED)
         kwhPct: kwhDeltaPct,
         minDo: round2(assisted.minDo - fixed.minDo),
         maxNh4: round2(assisted.maxNh4 - fixed.maxNh4),
+        maxTn: round2(assisted.maxTn - fixed.maxTn),
         overLimitMinutes: assisted.overLimitMinutes - fixed.overLimitMinutes,
       },
     };
@@ -107,6 +110,7 @@ export function runBaselineCompare(limits = LIMITS, seed = DEFAULT_COMPARE_SEED)
     seed,
     durationMinutes: COMPARE_MINUTES,
     nh4InternalLimit: limits.nh4InternalLimit,
+    tnInternalLimit: limits.tnInternalLimit,
     scenarios,
   };
 }

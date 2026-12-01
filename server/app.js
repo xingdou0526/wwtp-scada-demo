@@ -4,9 +4,12 @@ import express from "express";
 import cors from "cors";
 import { createSimulation } from "./simulator.js";
 import { createAdvisor, operationReviewStatus } from "./advisor.js";
+import { createAuth } from "./auth.js";
 import { runBaselineCompare } from "./baseline-compare.js";
 import { gzipMiddleware } from "./compress.js";
 import { AdviceStorageError, openAdviceStore } from "./advice-store.js";
+import { matchExperiences } from "./experience-matcher.js";
+import { ExperienceError, openExperienceStore } from "./experience-store.js";
 import { openOperationStore, OperationStorageError } from "./operation-store.js";
 import { ManagementError, openManagementStore } from "./management-store.js";
 import { managementRoutes } from "./management-routes.js";
@@ -41,31 +44,54 @@ export function createApp({
   managementFile,
   operationsFile,
   adviceFile,
+  experienceFile,
   staticDir,
   basePath = "",
   autoStart = true,
   random,
+  auth: authOptions,
 } = {}) {
   const normalizedBase = normalizeBasePath(basePath);
   const app = express();
+  app.set("trust proxy", 1);
   const router = express.Router();
   const management = openManagementStore(managementFile);
+  const experiences = openExperienceStore(experienceFile);
   const sim = createSimulation(management.data.limits, { random });
   const advisor = createAdvisor(sim, {
     ...openOperationStore(operationsFile),
     ...openAdviceStore(adviceFile),
+    getRuleVersion: () => management.data.ruleMeta.version,
   });
   advisor.interruptReviews("restart");
 
   const history = [];
   const measuredHistory = [];
   const sessionMarkers = [];
-  const sseClients = new Set();
+  const sseClients = new Map();
   let cachedCompare = null;
   let secondsIntoTick = 0;
   let stepRequested = false;
   let paused = false;
   let activePreset = null;
+
+  function closeSseForToken(token) {
+    for (const [client, clientToken] of [...sseClients]) {
+      if (clientToken !== token) continue;
+      sseClients.delete(client);
+      try {
+        client.end();
+      } catch {
+        // Ignore already-closed SSE connections on logout.
+      }
+    }
+  }
+
+  const auth = createAuth({
+    ...authOptions,
+    cookiePath: normalizedBase || "/",
+    onLogout: closeSseForToken,
+  });
 
   function pushHistory() {
     const s = sim.state;
@@ -119,6 +145,7 @@ export function createApp({
     const activeAdvices = pending.map((advice) => ({
       ...advice,
       remainingSeconds: (advice.expiresAtTick - sim.state.tick - 1) * tickSeconds + Math.max(1, untilNextTick),
+      matchedExperiences: matchExperiences(sim.state, advice, experiences.list()),
     }));
     const activeAdvice = activeAdvices[0] ?? null;
     const firstTick = history[0]?.tick ?? 0;
@@ -183,7 +210,7 @@ export function createApp({
     if (!sseClients.size) return;
     const payload = payloadFactory();
     const frame = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
-    for (const client of [...sseClients]) {
+    for (const client of [...sseClients.keys()]) {
       safeWriteSse(client, frame);
     }
   }
@@ -196,6 +223,15 @@ export function createApp({
   // CORS 与 Gzip 必须注册在所有业务路由之前
   app.use(cors());
   app.use(gzipMiddleware);
+
+  const healthHandler = (_req, res) => {
+    res.json({ status: "ok", time: new Date().toISOString() });
+  };
+  router.get("/api/health", healthHandler);
+  router.use("/api/auth", auth.routes);
+  // 除健康检查与登录接口外，所有业务 API 均需通过服务端会话鉴权
+  router.use("/api", auth.requireAuth);
+
   router.use("/api/admin", managementRoutes(management, sim, advisor, broadcastSnapshot));
   router.get("/api/knowledge/:id", (req, res) => {
     const entry = management.getKnowledge(req.params.id);
@@ -223,14 +259,9 @@ export function createApp({
 
   const heartbeat = autoStart
     ? setInterval(() => {
-        for (const client of [...sseClients]) safeWriteSse(client, ": ping\n\n");
+        for (const client of [...sseClients.keys()]) safeWriteSse(client, ": ping\n\n");
       }, SSE_HEARTBEAT_MS)
     : null;
-
-  const healthHandler = (_req, res) => {
-    res.json({ status: "ok", time: new Date().toISOString() });
-  };
-  router.get("/api/health", healthHandler);
 
   router.get("/api/events", (req, res) => {
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
@@ -239,7 +270,7 @@ export function createApp({
     res.setHeader("X-Accel-Buffering", "no");
     res.flushHeaders();
     const cleanup = () => sseClients.delete(res);
-    sseClients.add(res);
+    sseClients.set(res, req.sessionToken);
     req.on("close", cleanup);
     res.on("close", cleanup);
     res.on("error", cleanup);
@@ -336,7 +367,7 @@ export function createApp({
   });
 
   router.post("/api/advice/:id/execute", (req, res) => {
-    const result = advisor.execute(req.params.id, req.body?.operatorNote);
+    const result = advisor.execute(req.params.id, req.body?.operatorNote, req.user?.username);
     if (!result.ok) return res.status(400).json(result);
     const { id, executeTick, action } = result.operation;
     sessionMarkers.push({ id, tick: executeTick, from: action.from, to: action.to });
@@ -351,19 +382,59 @@ export function createApp({
     res.json({ ...result, snapshot: buildStatePayload() });
   });
 
+  const withExperienceLink = (op) => ({
+    ...op,
+    experienceId: experiences.findByOperationId(op.id)?.id ?? null,
+  });
+
   router.get("/api/operations", (req, res) => {
     const { reviewStatus } = req.query;
     if (reviewStatus !== undefined && !["pending", "reviewed", "interrupted"].includes(reviewStatus)) {
       return res.status(400).json({ error: "无效的复评状态" });
     }
-    const operations = advisor.operations.filter((op) => !reviewStatus || operationReviewStatus(op) === reviewStatus);
+    const operations = advisor.operations
+      .filter((op) => !reviewStatus || operationReviewStatus(op) === reviewStatus)
+      .map(withExperienceLink);
     res.json({ operations });
   });
 
   router.post("/api/operations/:id/feedback", (req, res) => {
+    const linked = experiences.findByOperationId(req.params.id);
+    if (linked && req.body && Object.hasOwn(req.body, "effective") && req.body.effective !== true) {
+      return res.status(409).json({
+        ok: false,
+        error: `该操作已沉淀为经验案例（${linked.id}），如需修改有效性请先在经验案例库中删除对应案例`,
+      });
+    }
     const result = advisor.updateFeedback(req.params.id, req.body);
     if (!result.ok) return res.status(result.status).json({ ok: false, error: result.error });
-    res.json(result);
+    res.json({ ...result, operation: withExperienceLink(result.operation) });
+  });
+
+  router.get("/api/experiences", (_req, res) => {
+    res.json({ experiences: experiences.list() });
+  });
+
+  router.post("/api/experiences", (req, res) => {
+    const operationId = req.body?.operationId;
+    const operation = typeof operationId === "string"
+      ? advisor.operations.find((op) => op.id === operationId)
+      : undefined;
+    const experience = experiences.precipitateFromOperation(operation, req.body, req.user?.username);
+    broadcastUpdate();
+    res.status(201).json({ ok: true, experience });
+  });
+
+  router.patch("/api/experiences/:id", (req, res) => {
+    const experience = experiences.update(req.params.id, req.body);
+    broadcastUpdate();
+    res.json({ ok: true, experience });
+  });
+
+  router.delete("/api/experiences/:id", (req, res) => {
+    experiences.remove(req.params.id);
+    broadcastUpdate();
+    res.json({ ok: true });
   });
 
   router.post("/api/reset", (_req, res) => {
@@ -405,6 +476,10 @@ export function createApp({
       if (error.cause) console.error("[server] 保存后台配置失败", error.cause);
       return res.status(error.status).json({ ok: false, error: error.message });
     }
+    if (error instanceof ExperienceError) {
+      if (error.cause) console.error("[server] 保存经验案例失败", error.cause);
+      return res.status(error.status).json({ ok: false, error: error.message });
+    }
     if (error.type === "entity.too.large") return res.status(413).json({ error: "提交的内容过大" });
     if (error.type === "entity.parse.failed") return res.status(400).json({ error: "请求数据格式无效" });
     if (error instanceof AdviceStorageError) {
@@ -421,11 +496,13 @@ export function createApp({
     sim,
     advisor,
     management,
+    experiences,
+    auth,
     stepOnce,
     close() {
       if (timer) clearInterval(timer);
       if (heartbeat) clearInterval(heartbeat);
-      for (const client of [...sseClients]) {
+      for (const client of [...sseClients.keys()]) {
         try {
           client.end();
         } catch {
@@ -433,6 +510,7 @@ export function createApp({
         }
       }
       sseClients.clear();
+      auth.clearSessions();
     },
   };
 }

@@ -8,3 +8,5 @@ node_modules/
 .idea
 /docs
 /video
+# 内部建设方案文档不随代码入库
+*.docx

@@ -47,8 +47,10 @@ export interface HistoryPoint {
   tmp: number;
   power: number;
   effNh4: number;
+  effTn?: number;
   flow: number;
   infNh4: number;
+  infNh4Load?: number;
   temp: number;
 }
 
@@ -90,6 +92,7 @@ export interface PolicyMetrics {
   kwh: number;
   minDo: number;
   maxNh4: number;
+  maxTn: number;
   overLimitMinutes: number;
   operations: number;
   finalSetpoint: number;
@@ -106,6 +109,7 @@ export interface CompareScenario {
     kwhPct: number;
     minDo: number;
     maxNh4: number;
+    maxTn: number;
     overLimitMinutes: number;
   };
 }
@@ -114,5 +118,6 @@ export interface CompareResponse {
   seed: number;
   durationMinutes: number;
   nh4InternalLimit: number;
+  tnInternalLimit?: number;
   scenarios: CompareScenario[];
 }

@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2 } from "lucide-react";
 import { KnowledgeReference } from "@/components/KnowledgeReference";
 import { OperationRecords } from "@/components/OperationRecords";
 import { ExplainText } from "@/components/Term";
@@ -48,7 +48,7 @@ function TimelineItem({ label, timestamp, tick, clockMinutes }: {
 }
 
 export function AdviceHistoryDetail({ record }: { record: AdviceHistoryRecord }) {
-  const { action, forecast, reasons, constraints, risks, endReason, invalidatedBy } = record;
+  const { action, forecast, reasons, checks, constraints, risks, endReason, invalidatedBy } = record;
   const forecastRows = [
     { label: "预计 DO", value: forecast?.doRange },
     { label: "响应时间", value: forecast?.responseMinutes },
@@ -64,6 +64,11 @@ export function AdviceHistoryDetail({ record }: { record: AdviceHistoryRecord })
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground">{record.id}</span>
           <StatusBadge status={record.status} />
+          {record.ruleCode && (
+            <Badge variant="outline" className="h-5 px-1.5 font-mono text-[11px] font-normal">
+              {record.ruleCode}{record.ruleVersion ? ` · ${record.ruleVersion}` : ""}
+            </Badge>
+          )}
           <span className="text-xs text-muted-foreground">{ADVICE_TYPES[record.type]}</span>
           {record.priority && <span className="text-xs text-muted-foreground">{PRIORITY_LABELS[record.priority]}</span>}
         </div>
@@ -119,12 +124,35 @@ export function AdviceHistoryDetail({ record }: { record: AdviceHistoryRecord })
         </section>
       )}
 
-      {!!constraints?.length && (
+      {(!!checks?.length || !!constraints?.length) && (
         <section className="space-y-2">
           <h4 className="text-sm font-semibold">约束检查</h4>
-          <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground">
-            {constraints.map((constraint, index) => <li key={index}><ExplainText text={constraint} /></li>)}
-          </ul>
+          {!!checks?.length && (
+            <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {checks.map((check, index) => (
+                <li
+                  key={index}
+                  className={cn(
+                    "flex items-start gap-1.5 rounded-md border px-2.5 py-1.5 text-xs leading-snug",
+                    check.ok ? "border-success/25 bg-success/5 text-foreground" : "border-warning/35 bg-warning/10 text-warning",
+                  )}
+                >
+                  {check.ok
+                    ? <CheckCircle2 aria-hidden className="mt-0.5 size-3.5 shrink-0 text-success" />
+                    : <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0 text-warning" />}
+                  <span className="min-w-0">
+                    <strong className="font-medium">{check.label}</strong>
+                    <span className="block text-[11px] text-muted-foreground">{check.detail}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!!constraints?.length && (
+            <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground">
+              {constraints.map((constraint, index) => <li key={index}><ExplainText text={constraint} /></li>)}
+            </ul>
+          )}
         </section>
       )}
 

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import {
   AlertTriangle,
   ArrowRight,
+  Award,
   Bot,
   CheckCircle2,
   Eye,
@@ -130,7 +131,15 @@ export function AdviceCard({ advice, doAdjustment, onFocusAdjustment, onAction }
           <h3 className={cn("text-lg font-bold leading-snug", tone.title)}>
             <ExplainText text={advice.title} />
           </h3>
-          <p className="text-xs text-muted-foreground tabular-nums">{advice.id} · 现实时间剩余约 {remaining}</p>
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+            <span>{advice.id}</span>
+            {advice.ruleCode && (
+              <Badge variant="outline" className="h-5 px-1.5 font-mono text-[11px] font-normal">
+                {advice.ruleCode}{advice.ruleVersion ? ` · ${advice.ruleVersion}` : ""}
+              </Badge>
+            )}
+            <span>· 现实时间剩余约 {remaining}</span>
+          </div>
         </header>
 
         {advice.action && (
@@ -172,6 +181,30 @@ export function AdviceCard({ advice, doAdjustment, onFocusAdjustment, onAction }
           </ul>
         </Section>
 
+        {advice.matchedExperiences && advice.matchedExperiences.length > 0 && (
+          <Section title="参考历史成功经验" icon={Award}>
+            <ul className="flex flex-col gap-2">
+              {advice.matchedExperiences.map((exp) => (
+                <li key={exp.id} className="rounded-lg border border-primary/25 bg-primary/[0.04] p-2.5 text-xs leading-relaxed">
+                  <div className="flex items-start justify-between gap-1.5">
+                    <span className="font-semibold text-foreground">{exp.title}</span>
+                    <Badge variant="secondary" className="shrink-0 bg-primary/12 px-1.5 py-0 text-[10px] text-primary tabular-nums">
+                      相似度 {exp.similarity}%
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-success">{exp.outcome.headline}</p>
+                  <details className="mt-1.5">
+                    <summary className="cursor-pointer select-none text-[11px] font-medium text-muted-foreground hover:text-foreground">
+                      查看经验心得（{exp.id} · {exp.confirmedBy}确认）
+                    </summary>
+                    <p className="mt-1 rounded bg-card px-2 py-1.5 text-xs text-muted-foreground">{exp.summary}</p>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
         <Section title="预计效果" icon={CheckCircle2}>
           <div className="flex flex-col gap-1 text-sm leading-relaxed">
             {advice.forecast.doRange && <p><ExplainText text={`DO 预计区间：${advice.forecast.doRange}（${advice.forecast.responseMinutes}）`} /></p>}
@@ -182,6 +215,27 @@ export function AdviceCard({ advice, doAdjustment, onFocusAdjustment, onAction }
         </Section>
 
         <Section title="约束检查" icon={ShieldCheck}>
+          {advice.checks && advice.checks.length > 0 && (
+            <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {advice.checks.map((check, i) => (
+                <li
+                  key={i}
+                  className={cn(
+                    "flex items-start gap-1.5 rounded-md border px-2 py-1.5 text-xs leading-snug",
+                    check.ok ? "border-success/25 bg-success/5 text-foreground" : "border-warning/35 bg-warning/10 text-warning",
+                  )}
+                >
+                  {check.ok
+                    ? <CheckCircle2 aria-hidden className="mt-0.5 size-3.5 shrink-0 text-success" />
+                    : <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0 text-warning" />}
+                  <span className="min-w-0">
+                    <strong className="font-medium">{check.label}</strong>
+                    <span className="block text-[11px] text-muted-foreground">{check.detail}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           <ul className="list-disc space-y-0.5 pl-4 text-sm leading-relaxed text-muted-foreground">
             {advice.constraints.map((c, i) => (
               <li key={i}><ExplainText text={c} /></li>

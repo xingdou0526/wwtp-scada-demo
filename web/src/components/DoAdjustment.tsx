@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, CheckCircle2, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -63,9 +64,14 @@ export function DoAdjustment({ advice, currentSetpoint, available, hasNewAdvice,
       className="advice-enter scroll-m-4 space-y-3 rounded-xl border border-primary/25 bg-card p-4 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h4 id="biological-adjustment-title" className="flex items-center gap-2 text-sm font-semibold">
-          <SlidersHorizontal aria-hidden className="size-4 text-primary" /> {DO_ADJUSTMENT.stageName} · {DO_ADJUSTMENT.label}调节
-        </h4>
+        <div className="flex flex-wrap items-center gap-2">
+          <h4 id="biological-adjustment-title" className="flex items-center gap-2 text-sm font-semibold">
+            <SlidersHorizontal aria-hidden className="size-4 text-primary" /> {DO_ADJUSTMENT.stageName} · {DO_ADJUSTMENT.label}调节
+          </h4>
+          <Badge variant="outline" className="border-warning/40 bg-warning/10 text-[11px] font-normal text-warning">
+            仅演示模拟 · 正式版不控设备
+          </Badge>
+        </div>
         <div className="flex items-center gap-2">
           {children}
           <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onClose}>收起</Button>
@@ -113,7 +119,9 @@ export function DoAdjustment({ advice, currentSetpoint, available, hasNewAdvice,
                   </Button>
                 )}
                 <p className={available || busy ? "text-xs text-muted-foreground" : "text-xs text-warning"}>
-                  {available || busy ? `确认后联动调整风量，${advice.reviewMinutes} 仿真分钟后复评。` : unavailableMessage}
+                  {available || busy
+                    ? `仅用于仿真演示调后效果（正式实施不写入控制功能，实际调节在原中控平台完成），${advice.reviewMinutes} 仿真分钟后复评。`
+                    : unavailableMessage}
                 </p>
               </div>
             </form>

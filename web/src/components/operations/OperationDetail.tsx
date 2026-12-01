@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { KnowledgeReference } from "@/components/KnowledgeReference";
 import { FeedbackForm } from "@/components/operations/FeedbackForm";
+import { PrecipitateCard } from "@/components/operations/PrecipitateCard";
 import { ExplainText } from "@/components/Term";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -19,6 +20,7 @@ const METRICS = [
   { key: "do", label: "好氧区 DO（仿真真值）", unit: "mg/L", digits: 2 },
   { key: "airflow", label: "曝气风量", unit: "m³/h", digits: 0 },
   { key: "effNh4", label: "出水氨氮", unit: "mg/L", digits: 2 },
+  { key: "effTn", label: "出水总氮", unit: "mg/L", digits: 2 },
   { key: "power", label: "风机功率", unit: "kW", digits: 1 },
 ] as const;
 
@@ -47,7 +49,17 @@ export function OperationDetail({ operation, onSaved }: { operation: OperationRe
     <article className="space-y-5 p-4 sm:p-5">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
-          <p className="text-xs text-muted-foreground">{operation.id} · 执行于 {formatTick(before.tick)}</p>
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            <span>
+              {operation.id} · 执行于 {formatTick(before.tick)}
+              {operation.operator ? ` · 操作人 ${operation.operator}` : ""}
+            </span>
+            {operation.ruleCode && (
+              <Badge variant="outline" className="h-5 px-1.5 font-mono text-[11px] font-normal">
+                {operation.ruleCode}
+              </Badge>
+            )}
+          </div>
           <h3 className="font-semibold"><ExplainText text={operation.title} /></h3>
         </div>
         <ReviewBadge operation={operation} />
@@ -94,14 +106,18 @@ export function OperationDetail({ operation, onSaved }: { operation: OperationRe
             </TableHeader>
             <TableBody>
               {METRICS.map(({ key, label, unit, digits }) => {
-                const delta = after ? Number((after[key] - before[key]).toFixed(digits)) : null;
+                const beforeVal = before[key];
+                const afterVal = after?.[key];
+                const delta = typeof beforeVal === "number" && typeof afterVal === "number"
+                  ? Number((afterVal - beforeVal).toFixed(digits))
+                  : null;
                 return (
                   <TableRow key={key}>
                     <th scope="row" className="px-2 py-2 text-left font-medium">
                       <ExplainText text={label} /><span className="ml-1 text-muted-foreground">{unit}</span>
                     </th>
-                    <TableCell className="px-2 py-2 text-right">{before[key].toFixed(digits)}</TableCell>
-                    <TableCell className="px-2 py-2 text-right">{after?.[key].toFixed(digits) ?? "—"}</TableCell>
+                    <TableCell className="px-2 py-2 text-right">{typeof beforeVal === "number" ? beforeVal.toFixed(digits) : "—"}</TableCell>
+                    <TableCell className="px-2 py-2 text-right">{typeof afterVal === "number" ? afterVal.toFixed(digits) : "—"}</TableCell>
                     <TableCell className="px-2 py-2 text-right">{delta === null ? "—" : `${delta > 0 ? "+" : ""}${delta.toFixed(digits)}`}</TableCell>
                   </TableRow>
                 );
@@ -112,6 +128,12 @@ export function OperationDetail({ operation, onSaved }: { operation: OperationRe
       </section>
 
       <FeedbackForm operation={operation} onSaved={onSaved} />
+
+      <PrecipitateCard
+        key={`${operation.id}-${operation.experienceId ?? "none"}-${operation.feedback?.effective ?? "u"}`}
+        operation={operation}
+        onPrecipitated={(experienceId) => onSaved({ ...operation, experienceId })}
+      />
     </article>
   );
 }

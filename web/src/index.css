@@ -368,12 +368,14 @@ button, input, select, textarea, ::file-selector-button {
   opacity: 1;
 }
 
-[data-slot="button"], [data-slot="alert-dialog-action"], [data-slot="alert-dialog-cancel"], [data-slot="badge"], [data-slot="input"],
-[data-slot="textarea"], [data-slot="select-trigger"], [data-slot="select-item"],
-[data-slot="tooltip-trigger"], [data-slot="tabs-trigger"] {
-  transition-property: color, background-color, border-color, box-shadow, opacity, translate;
-  transition-duration: var(--motion-fast);
-  transition-timing-function: var(--motion-ease);
+@layer components {
+  [data-slot="button"], [data-slot="alert-dialog-action"], [data-slot="alert-dialog-cancel"], [data-slot="badge"], [data-slot="input"],
+  [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="select-item"],
+  [data-slot="tooltip-trigger"], [data-slot="tabs-trigger"] {
+    transition-property: color, background-color, border-color, box-shadow, opacity;
+    transition-duration: 120ms;
+    transition-timing-function: var(--motion-ease);
+  }
 }
 
 [data-slot="button"]:active:not(:disabled) { translate: 0 1px; }

@@ -17,6 +17,7 @@ function ScenarioCompareCard({ item }: { item: CompareScenario }) {
   const { fixed, assisted, delta } = item;
   const savedEnergy = delta.kwh < 0;
   const reducedOver = delta.overLimitMinutes < 0;
+  const reducedTn = delta.maxTn < -0.005;
 
   return (
     <section className="space-y-3 rounded-xl border bg-card p-4">
@@ -34,6 +35,11 @@ function ScenarioCompareCard({ item }: { item: CompareScenario }) {
           {reducedOver && (
             <Badge variant="secondary" className="bg-success/10 text-success">
               超内控减少 {Math.abs(delta.overLimitMinutes)} min
+            </Badge>
+          )}
+          {reducedTn && (
+            <Badge variant="secondary" className="bg-success/10 text-success">
+              总氮峰值 {delta.maxTn.toFixed(2)} mg/L
             </Badge>
           )}
           <Badge variant="outline" className="tabular-nums">人工确认 {assisted.operations} 次</Badge>
@@ -70,6 +76,14 @@ function ScenarioCompareCard({ item }: { item: CompareScenario }) {
               <TableCell className="px-2.5 py-2 text-right font-semibold">{assisted.maxNh4.toFixed(2)} mg/L</TableCell>
               <TableCell className={cn("px-2.5 py-2 text-right font-medium", delta.maxNh4 < 0 ? "text-success" : "")}>
                 {formatDelta(delta.maxNh4, "mg/L", 2)}
+              </TableCell>
+            </TableRow>
+            <TableRow>
+              <th scope="row" className="px-2.5 py-2 text-left font-medium">出水总氮峰值</th>
+              <TableCell className="px-2.5 py-2 text-right">{fixed.maxTn.toFixed(2)} mg/L</TableCell>
+              <TableCell className="px-2.5 py-2 text-right font-semibold">{assisted.maxTn.toFixed(2)} mg/L</TableCell>
+              <TableCell className={cn("px-2.5 py-2 text-right font-medium", delta.maxTn < 0 ? "text-success" : delta.maxTn > 0.2 ? "text-warning" : "")}>
+                {formatDelta(delta.maxTn, "mg/L", 2)}
               </TableCell>
             </TableRow>
             <TableRow>
@@ -117,7 +131,7 @@ function CompareBody() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
         <span>
-          基于当前后台规则参数（氨氮内控 {data.nh4InternalLimit} mg/L），在相同随机种子（{data.seed}）与相同进水负荷下各运行 {data.durationMinutes} 仿真分钟。
+          基于当前后台规则参数（氨氮内控 {data.nh4InternalLimit} mg/L{data.tnInternalLimit !== undefined ? `、总氮内控 ${data.tnInternalLimit} mg/L` : ""}），在相同随机种子（{data.seed}）与相同进水负荷下各运行 {data.durationMinutes} 仿真分钟。
         </span>
         <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setAttempt((n) => n + 1)}>
           <RefreshCw aria-hidden className="size-3.5" /> 重新测算

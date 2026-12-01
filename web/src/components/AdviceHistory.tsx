@@ -55,7 +55,7 @@ export function AdviceHistoryLog() {
       const day = formatCalendarDay(timestamp);
       if ((start && day < start) || (end && day > end)) return false;
     }
-    return !keyword || [record.id, record.title, record.knowledgeRef, record.operationId, record.supersededBy]
+    return !keyword || [record.id, record.ruleCode, record.ruleVersion, record.title, record.knowledgeRef, record.operationId, record.supersededBy]
       .some((value) => value?.toLowerCase().includes(keyword));
   }) ?? [];
   const selected = matches.find((record) => record.id === selectedId) ?? matches[0];
@@ -84,7 +84,7 @@ export function AdviceHistoryLog() {
               <Label htmlFor={`${fieldId}-search`} className="sr-only">搜索历史建议</Label>
               <Input
                 ref={searchInput} id={`${fieldId}-search`} className={cn("bg-card", query && "pr-9")}
-                type="search" placeholder="搜索编号或标题" value={query} onChange={(event) => setQuery(event.target.value)}
+                type="search" placeholder="搜索编号、规则或标题" value={query} onChange={(event) => setQuery(event.target.value)}
               />
               {query && (
                 <Button
@@ -133,7 +133,8 @@ export function AdviceHistoryLog() {
                   onClick={() => setSelectedId(record.id)}
                 >
                   <span className="flex w-full flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
-                    {record.id} <StatusBadge status={record.status} />
+                    <span>{record.id}{record.ruleCode ? ` · ${record.ruleCode}` : ""}</span>
+                    <StatusBadge status={record.status} />
                   </span>
                   <span className="text-sm leading-snug break-words"><ExplainText text={record.title} insideButton /></span>
                   <span className="text-xs font-normal text-muted-foreground"><TimeStamp value={record.createdAt ?? record.endedAt} /></span>
@@ -163,7 +164,7 @@ export function AdviceHistoryButton() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button type="button" variant="ghost" size="sm" className="w-27 shrink-0 text-xs text-muted-foreground">
+        <Button type="button" variant="ghost" size="sm" className="min-w-0 flex-1 px-1.5 text-xs text-muted-foreground">
           <History aria-hidden /> 历史建议
         </Button>
       </DialogTrigger>

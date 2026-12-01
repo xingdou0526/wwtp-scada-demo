@@ -31,6 +31,8 @@ export type HistoryStatus = keyof typeof STATUS_LABELS;
 
 export interface AdviceHistoryRecord {
   id: string;
+  ruleCode?: string | null;
+  ruleVersion?: string | null;
   title: string;
   status: HistoryStatus;
   type: string;
@@ -46,6 +48,7 @@ export interface AdviceHistoryRecord {
   supersededBy?: string | null;
   action?: { from: number; to: number } | null;
   reasons?: { label: string; value: string }[];
+  checks?: { label: string; ok: boolean; detail: string }[];
   constraints?: string[];
   risks?: string[];
   forecast?: {

@@ -7,5 +7,7 @@ server/data
 docs
 video
 *.log
+*.docx
+演示常见问题与应答手册.md
 .env
 .env.*

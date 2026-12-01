@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiUrl, fetchState, postJson } from "@/lib/api";
+import { apiUrl, fetchState, notifyUnauthorized, postJson } from "@/lib/api";
+import { fetchCurrentUser } from "@/lib/auth";
 import type { HistoryPoint, StateDelta, StateResponse } from "@/lib/types";
 
 const MAX_HISTORY = 240;
@@ -55,7 +56,7 @@ function mergeDelta(prev: StateResponse | null, delta: StateDelta): StateRespons
 }
 
 // 优先通过 SSE 接收实时增量推送；若代理/网关不支持 SSE，则自动降级为带 AbortController 的串行轮询并在恢复后尝试重连 SSE
-export function useSimStream(active: boolean) {
+export function useSimStream(active: boolean, enabled = true) {
   const [data, setData] = useState<StateResponse | null>(null);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,6 +66,7 @@ export function useSimStream(active: boolean) {
   const fetchAbort = useRef<AbortController | null>(null);
 
   const load = useCallback(async () => {
+    if (!enabled) return false;
     fetchAbort.current?.abort();
     const controller = new AbortController();
     fetchAbort.current = controller;
@@ -80,7 +82,7 @@ export function useSimStream(active: boolean) {
       if (!controller.signal.aborted && seq === requestSeq.current) setConnected(false);
       return false;
     }
-  }, []);
+  }, [enabled]);
 
   const syncState = useCallback(async (snapshot?: StateResponse) => {
     if (snapshot) {
@@ -117,8 +119,17 @@ export function useSimStream(active: boolean) {
     }
   }, [load]);
 
-  // 后台管理页仅单次拉取最新状态，不保持长连接或轮询
+  // 未登录时不发起任何数据请求；后台管理页仅单次拉取最新状态，不保持长连接或轮询
   useEffect(() => {
+    if (!enabled) {
+      fetchAbort.current?.abort();
+      requestSeq.current += 1;
+      setData(null);
+      setConnected(false);
+      setError(null);
+      return;
+    }
+
     if (!active) {
       void load();
       return () => fetchAbort.current?.abort();
@@ -127,6 +138,7 @@ export function useSimStream(active: boolean) {
     if (mode === "sse") {
       let source: EventSource | null = null;
       let failures = 0;
+      let disposed = false;
 
       const closeSource = () => {
         source?.close();
@@ -161,6 +173,13 @@ export function useSimStream(active: boolean) {
         es.onerror = () => {
           failures += 1;
           setConnected(false);
+          if (failures === 1) {
+            void fetchCurrentUser().then((user) => {
+              if (disposed || user) return;
+              closeSource();
+              notifyUnauthorized();
+            }).catch(() => {});
+          }
           if (failures >= SSE_MAX_FAILURES) {
             closeSource();
             setMode("poll");
@@ -176,6 +195,7 @@ export function useSimStream(active: boolean) {
       connect();
       document.addEventListener("visibilitychange", onVisibility);
       return () => {
+        disposed = true;
         document.removeEventListener("visibilitychange", onVisibility);
         closeSource();
       };
@@ -224,7 +244,7 @@ export function useSimStream(active: boolean) {
       fetchAbort.current?.abort();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [active, load, mode]);
+  }, [active, enabled, load, mode]);
 
   return { data, connected, error, load, syncState, applyMutation };
 }

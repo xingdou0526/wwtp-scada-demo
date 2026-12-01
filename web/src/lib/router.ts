@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState, type MouseEvent } from "react";
 import { getBasePath } from "@/lib/base-path";
 
-export type AppRoute = "control" | "admin";
+export type AppRoute = "control" | "admin" | "login";
 
 export function routeHref(route: AppRoute): string {
   const base = getBasePath();
   if (route === "admin") return `${base}/admin`;
+  if (route === "login") return `${base}/login`;
   return base || "/";
 }
 
@@ -16,6 +17,7 @@ export function resolveRoute(pathname: string, hash = ""): AppRoute {
     : pathname;
   const normalized = relative.replace(/\/+$/, "") || "/";
   if (normalized === "/admin") return "admin";
+  if (normalized === "/login") return "login";
   if (normalized === "/" && hash === "#admin") return "admin";
   return "control";
 }
@@ -53,5 +55,13 @@ export function useAppRoute() {
     setRoute(next);
   }, []);
 
-  return { route, navigate };
+  const replaceRoute = useCallback((next: AppRoute) => {
+    const target = routeHref(next);
+    if (window.location.pathname !== target || window.location.search || window.location.hash) {
+      window.history.replaceState(null, "", target);
+    }
+    setRoute(next);
+  }, []);
+
+  return { route, navigate, replaceRoute };
 }

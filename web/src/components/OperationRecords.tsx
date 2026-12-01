@@ -16,8 +16,9 @@ export function OperationRecords({ operationId }: { operationId?: string }) {
     <Dialog>
       <DialogTrigger asChild>
         <Button
+          type="button"
           variant={operationId ? "outline" : "ghost"} size="sm"
-          className={operationId ? undefined : "w-27 shrink-0 text-xs text-muted-foreground"}
+          className={operationId ? undefined : "min-w-0 flex-1 px-1.5 text-xs text-muted-foreground"}
         >
           <ClipboardList aria-hidden /> {operationId ? "查看关联操作记录" : "操作记录"}
         </Button>
@@ -36,7 +37,7 @@ export function OperationRecords({ operationId }: { operationId?: string }) {
 function matchesOperation(operation: OperationRecord, status: string, query: string) {
   if (status !== "all" && reviewStatus(operation) !== status) return false;
   const keyword = query.trim().toLowerCase();
-  return !keyword || [operation.id, operation.adviceId, operation.title, operation.operatorNote, operation.feedback?.evaluation]
+  return !keyword || [operation.id, operation.adviceId, operation.ruleCode, operation.operator, operation.title, operation.operatorNote, operation.feedback?.evaluation]
     .some((value) => value?.toLowerCase().includes(keyword));
 }
 

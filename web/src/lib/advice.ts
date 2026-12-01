@@ -1,3 +1,5 @@
+import type { MatchedExperience } from "@/lib/experiences";
+
 export const DO_ADJUSTMENT = {
   stageId: "biological",
   stageName: "生化池",
@@ -14,8 +16,16 @@ export interface DoAdjustmentAdvice {
   reviewMinutes: number;
 }
 
+export interface AdviceCheck {
+  label: string;
+  ok: boolean;
+  detail: string;
+}
+
 export interface ActiveAdvice {
   id: string;
+  ruleCode?: string;
+  ruleVersion?: string;
   title: string;
   type: "adjust" | "inspect" | "observe";
   priority: "high" | "medium" | "low";
@@ -27,6 +37,8 @@ export interface ActiveAdvice {
   action: { param: string; from: number; to: number } | null;
   blocked?: boolean;
   reasons: { label: string; value: string }[];
+  checks?: AdviceCheck[];
+  matchedExperiences?: MatchedExperience[];
   forecast: {
     doRange?: string;
     responseMinutes?: string;

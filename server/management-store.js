@@ -6,6 +6,29 @@ import { LIMITS, MAX_SIMULATED_DO } from "./simulator.js";
 
 const defaultFile = fileURLToPath(new URL("./data/management.json", import.meta.url));
 const linkedIds = Object.values(KNOWLEDGE_REFS);
+const MAX_RULE_HISTORY = 20;
+
+const DEFAULT_RULE_META = Object.freeze({
+  version: "v1.0",
+  updatedAt: null,
+  updatedBy: null,
+  reason: "系统初始多参数规则配置",
+});
+
+const LIMIT_LABELS = Object.freeze({
+  doSetpointMin: "DO 目标下限",
+  doSetpointMax: "DO 目标上限",
+  doSetpointStep: "常规调整步长",
+  emergencyStep: "高负荷应急步长",
+  airflowMin: "风量下限",
+  airflowMax: "风量上限",
+  nh4InternalLimit: "出水氨氮内控",
+  tnInternalLimit: "出水总氮内控",
+  lowTempThreshold: "低温保护水温",
+  lowLoadNh4Max: "低负荷氨氮上限",
+  minExecuteInterval: "最小调节间隔",
+  reviewAfter: "复评等待时间",
+});
 
 export class ManagementError extends Error {
   constructor(message, status = 400, options) {
@@ -53,22 +76,68 @@ function checkTermNames(terms) {
   }
 }
 
+function bumpVersion(current) {
+  const match = /^v(\d+)\.(\d+)$/.exec(current ?? "");
+  if (!match) return "v1.1";
+  return `v${match[1]}.${Number(match[2]) + 1}`;
+}
+
 export function validateLimits(input) {
-  const limits = Object.fromEntries(Object.keys(LIMITS).map((key) => [key, input?.[key]]));
-  const { doSetpointMin, doSetpointMax, doSetpointStep, airflowMin, airflowMax, nh4InternalLimit, minExecuteInterval, reviewAfter } = limits;
-  if (![doSetpointMin, doSetpointMax, doSetpointStep].every((value) => Number.isFinite(value) && Number.isInteger(value * 10))) {
+  const rawStep = input?.doSetpointStep;
+  const span = Number.isFinite(input?.doSetpointMax) && Number.isFinite(input?.doSetpointMin) && input.doSetpointMax > input.doSetpointMin
+    ? Math.round((input.doSetpointMax - input.doSetpointMin) * 10) / 10
+    : LIMITS.emergencyStep;
+  const fallbackEmergency = Number.isFinite(rawStep)
+    ? Math.round(Math.min(span, Math.max(LIMITS.emergencyStep, rawStep)) * 10) / 10
+    : LIMITS.emergencyStep;
+  const limits = {
+    doSetpointMin: input?.doSetpointMin,
+    doSetpointMax: input?.doSetpointMax,
+    doSetpointStep: input?.doSetpointStep,
+    emergencyStep: input?.emergencyStep === undefined ? fallbackEmergency : input.emergencyStep,
+    airflowMin: input?.airflowMin,
+    airflowMax: input?.airflowMax,
+    nh4InternalLimit: input?.nh4InternalLimit,
+    tnInternalLimit: input?.tnInternalLimit === undefined ? LIMITS.tnInternalLimit : input.tnInternalLimit,
+    lowTempThreshold: input?.lowTempThreshold === undefined ? LIMITS.lowTempThreshold : input.lowTempThreshold,
+    lowLoadNh4Max: input?.lowLoadNh4Max === undefined ? LIMITS.lowLoadNh4Max : input.lowLoadNh4Max,
+    minExecuteInterval: input?.minExecuteInterval,
+    reviewAfter: input?.reviewAfter,
+  };
+
+  const {
+    doSetpointMin, doSetpointMax, doSetpointStep, emergencyStep,
+    airflowMin, airflowMax, nh4InternalLimit, tnInternalLimit,
+    lowTempThreshold, lowLoadNh4Max, minExecuteInterval, reviewAfter,
+  } = limits;
+
+  if (![doSetpointMin, doSetpointMax, doSetpointStep, emergencyStep].every((value) => Number.isFinite(value) && Number.isInteger(Math.round(value * 1000) / 100))) {
     throw new ManagementError("DO 范围与步长最多保留一位小数");
   }
   if (doSetpointMin < 0 || doSetpointMax > MAX_SIMULATED_DO || doSetpointMin >= doSetpointMax) {
     throw new ManagementError(`DO 上下限须在 0 至 ${MAX_SIMULATED_DO} mg/L 之间，且上限须大于下限`);
   }
   if (doSetpointStep <= 0 || doSetpointStep > doSetpointMax - doSetpointMin + 1e-9) {
-    throw new ManagementError("DO 调整步长须大于零且不超过可调范围");
+    throw new ManagementError("常规 DO 调整步长须大于零且不超过可调范围");
+  }
+  if (emergencyStep < doSetpointStep - 1e-9 || emergencyStep > doSetpointMax - doSetpointMin + 1e-9) {
+    throw new ManagementError("高负荷应急步长须不小于常规步长，且不超过 DO 可调范围");
   }
   if (![airflowMin, airflowMax].every(Number.isSafeInteger) || airflowMin < 0 || airflowMax <= airflowMin) {
     throw new ManagementError("风量上下限须为非负整数，且上限须大于下限");
   }
-  if (!Number.isFinite(nh4InternalLimit) || nh4InternalLimit <= 0) throw new ManagementError("出水氨氮内控值须大于零");
+  if (!Number.isFinite(nh4InternalLimit) || nh4InternalLimit <= 0) {
+    throw new ManagementError("出水氨氮内控值须大于零");
+  }
+  if (!Number.isFinite(tnInternalLimit) || tnInternalLimit <= 0) {
+    throw new ManagementError("出水总氮内控值须大于零");
+  }
+  if (!Number.isFinite(lowTempThreshold) || lowTempThreshold < 0 || lowTempThreshold > 40) {
+    throw new ManagementError("低温保护水温阈值须在 0 至 40 ℃ 之间");
+  }
+  if (!Number.isFinite(lowLoadNh4Max) || lowLoadNh4Max <= 0) {
+    throw new ManagementError("低负荷氨氮总负荷上限须大于零");
+  }
   if (![minExecuteInterval, reviewAfter].every((value) => Number.isSafeInteger(value) && value > 0)) {
     throw new ManagementError("最小调节间隔和复评等待时间须为正整数");
   }
@@ -80,8 +149,24 @@ function replaceEntry(entries, id, entry) {
   return entry ? entries.map((previous) => previous.id === id ? entry : previous) : entries.filter((previous) => previous.id !== id);
 }
 
+function normalizeRuleMeta(raw) {
+  if (!raw || typeof raw !== "object") return { ...DEFAULT_RULE_META };
+  return {
+    version: typeof raw.version === "string" && raw.version ? raw.version : DEFAULT_RULE_META.version,
+    updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : null,
+    updatedBy: typeof raw.updatedBy === "string" ? raw.updatedBy : null,
+    reason: typeof raw.reason === "string" ? raw.reason : DEFAULT_RULE_META.reason,
+  };
+}
+
 export function openManagementStore(file = process.env.WWTP_MANAGEMENT_FILE || defaultFile) {
-  const saved = readJsonFile(file, { knowledge: DEFAULT_KNOWLEDGE, terms: DEFAULT_TERMS, limits: LIMITS });
+  const saved = readJsonFile(file, {
+    knowledge: DEFAULT_KNOWLEDGE,
+    terms: DEFAULT_TERMS,
+    limits: LIMITS,
+    ruleMeta: DEFAULT_RULE_META,
+    ruleHistory: [],
+  });
   let data;
   try {
     const knowledge = saved.knowledge.map((entry) => knowledgeEntry(entry.id, entry, entry.updatedAt ?? null));
@@ -93,7 +178,9 @@ export function openManagementStore(file = process.env.WWTP_MANAGEMENT_FILE || d
       throw new Error("术语编号无效或重复");
     }
     checkTermNames(terms);
-    data = { knowledge, terms, limits: validateLimits(saved.limits) };
+    const ruleMeta = normalizeRuleMeta(saved.ruleMeta);
+    const ruleHistory = Array.isArray(saved.ruleHistory) ? saved.ruleHistory.slice(0, MAX_RULE_HISTORY) : [];
+    data = { knowledge, terms, limits: validateLimits(saved.limits), ruleMeta, ruleHistory };
   } catch (error) {
     throw new Error(`后台管理数据格式无效 ${file}`, { cause: error });
   }
@@ -142,13 +229,31 @@ export function openManagementStore(file = process.env.WWTP_MANAGEMENT_FILE || d
       return entry;
     },
     deleteTerm(id) { save({ terms: replaceEntry(data.terms, id) }); },
-    updateLimits(input, currentSetpoint) {
+    updateLimits(input, currentSetpoint, { updatedBy = "", reason = "" } = {}) {
       const limits = validateLimits(input);
       if (currentSetpoint < limits.doSetpointMin || currentSetpoint > limits.doSetpointMax) {
         throw new ManagementError(`DO 范围须包含当前目标值 ${currentSetpoint.toFixed(1)} mg/L`);
       }
-      if (Object.keys(limits).every((key) => limits[key] === data.limits[key])) return data.limits;
-      save({ limits });
+      const changed = Object.keys(limits)
+        .filter((key) => limits[key] !== data.limits[key])
+        .map((key) => ({
+          key,
+          label: LIMIT_LABELS[key] ?? key,
+          from: data.limits[key],
+          to: limits[key],
+        }));
+      if (!changed.length) return data.limits;
+      const cleanReason = typeof reason === "string" ? reason.trim().slice(0, 200) : "";
+      const cleanActor = typeof updatedBy === "string" ? updatedBy.trim() : "";
+      const ruleMeta = {
+        version: bumpVersion(data.ruleMeta.version),
+        updatedAt: new Date().toISOString(),
+        updatedBy: cleanActor || "系统",
+        reason: cleanReason || "工艺参数微调",
+      };
+      const entry = { ...ruleMeta, changes: changed };
+      const ruleHistory = [entry, ...data.ruleHistory].slice(0, MAX_RULE_HISTORY);
+      save({ limits, ruleMeta, ruleHistory });
       return limits;
     },
   };

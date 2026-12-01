@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
-import { Activity, ChartNoAxesCombined, Droplets, LayoutDashboard, Settings2 } from "lucide-react";
+import { Activity, ChartNoAxesCombined, Droplets, LayoutDashboard, LogOut, Settings2, UserCheck } from "lucide-react";
 import { AdvicePanel } from "@/components/AdvicePanel";
+import { LoginPage } from "@/components/LoginPage";
 import { ProcessFlow } from "@/components/ProcessFlow";
 import { ScenarioBar } from "@/components/ScenarioBar";
 import { SimClockControls } from "@/components/SimClockControls";
@@ -11,6 +12,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import type { ActiveAdvice, DoAdjustmentAdvice } from "@/lib/advice";
 import { routeHref, useAppRoute } from "@/lib/router";
 import type { FaultState, PresetKey, ScenarioState } from "@/lib/types";
+import { useAuth } from "@/lib/useAuth";
 import { useSimStream } from "@/lib/useSimStream";
 
 const AdminPage = lazy(async () => ({
@@ -18,11 +20,13 @@ const AdminPage = lazy(async () => ({
 }));
 
 export default function App() {
-  const { route, navigate } = useAppRoute();
+  const { route, navigate, replaceRoute } = useAppRoute();
+  const { status: authStatus, user, notice: authNotice, handleLoginSuccess, handleLogout } = useAuth(route, replaceRoute);
+  const isAuthenticated = authStatus === "authenticated";
   const adminOpen = route === "admin";
   const [focusAdjustmentTick, setFocusAdjustmentTick] = useState(0);
   const [sessionVersion, setSessionVersion] = useState(0);
-  const { data, connected, error, load, syncState, applyMutation } = useSimStream(!adminOpen);
+  const { data, connected, error, load, syncState, applyMutation } = useSimStream(!adminOpen, isAuthenticated);
 
   const handleScenario = useCallback((key: keyof ScenarioState, enabled: boolean) => (
     applyMutation("/api/scenario", { key, enabled }, (prev) => {
@@ -103,6 +107,18 @@ export default function App() {
   const doAbnormal = state ? state.measured.doQuality !== "good" : false;
   const airflowAbnormal = state ? state.measured.airflowQuality !== "good" : false;
 
+  if (authStatus === "checking") {
+    return (
+      <div className="app-canvas flex h-dvh items-center justify-center">
+        <p role="status" className="text-sm text-muted-foreground">正在验证登录状态…</p>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <LoginPage notice={authNotice} onSuccess={handleLoginSuccess} />;
+  }
+
   return (
     <TooltipProvider delayDuration={150}>
       <div className="app-canvas flex h-dvh flex-col overflow-hidden">
@@ -142,6 +158,21 @@ export default function App() {
                     </a>
                   </Button>
                 </nav>
+                <div className="flex items-center gap-1 border-l pl-2 sm:pl-3">
+                  <Badge variant="secondary" className="gap-1 font-normal">
+                    <UserCheck aria-hidden className="size-3.5 text-primary" />
+                    {user?.username ?? "admin"}
+                  </Badge>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground"
+                    onClick={() => void handleLogout()}
+                  >
+                    <LogOut aria-hidden className="size-3.5" /> 退出
+                  </Button>
+                </div>
               </div>
             </div>
             {state && !adminOpen && (

@@ -40,13 +40,21 @@ export function managementRoutes(store, sim, advisor, onChanged = () => {}) {
 
   router.put("/limits", (req, res) => {
     const previous = store.data.limits;
-    const limits = store.updateLimits(req.body, sim.state.bio.doSetpoint);
+    const { changeReason, ...limitInput } = req.body ?? {};
+    const limits = store.updateLimits(limitInput, sim.state.bio.doSetpoint, {
+      updatedBy: req.user?.username ?? "",
+      reason: changeReason,
+    });
     if (limits !== previous) {
       sim.configureLimits(limits);
       advisor.invalidatePending();
       onChanged();
     }
-    res.json(limits);
+    res.json({
+      limits,
+      ruleMeta: store.data.ruleMeta,
+      ruleHistory: store.data.ruleHistory,
+    });
   });
 
   return router;

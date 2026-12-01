@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Bot, CircleCheck, Clock3 } from "lucide-react";
 import { AdviceCard, AiAvatar, adviceTone, PRIORITY_META, TYPE_META } from "@/components/AdviceCard";
 import { AdviceHistoryButton } from "@/components/AdviceHistory";
+import { ExperienceLibraryButton } from "@/components/ExperienceLibrary";
 import { OperationRecords } from "@/components/OperationRecords";
 import { TermProvider } from "@/components/Term";
 import { Badge } from "@/components/ui/badge";
@@ -74,9 +75,10 @@ export function AdvicePanel({ activeAdvices, doAdjustment, monitorStatus, onFocu
       </header>
 
       <TermProvider terms={terms}>
-        <div className="flex items-center justify-between gap-1 border-b bg-card px-2 py-1">
+        <div className="flex items-center gap-1 border-b bg-card px-1.5 py-1">
           <AdviceHistoryButton />
           <OperationRecords />
+          <ExperienceLibraryButton />
         </div>
 
         {activeAdvices.length > 1 && (

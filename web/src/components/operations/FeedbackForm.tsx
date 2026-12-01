@@ -13,6 +13,7 @@ export function FeedbackForm({ operation, onSaved }: { operation: OperationRecor
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const effectiveLocked = Boolean(operation.experienceId);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -23,10 +24,11 @@ export function FeedbackForm({ operation, onSaved }: { operation: OperationRecor
       const saved = await saveOperationFeedback(operation.id, {
         operatorNote: note,
         evaluation,
-        effective: effectiveness === "unknown" ? null : effectiveness === "true",
+        effective: effectiveLocked ? true : effectiveness === "unknown" ? null : effectiveness === "true",
       });
       setNote(saved.operatorNote);
       setEvaluation(saved.feedback?.evaluation ?? "");
+      setEffectiveness(String(saved.feedback?.effective ?? "unknown"));
       onSaved(saved);
       setMessage("已保存人工反馈");
     } catch (cause) {
@@ -52,7 +54,11 @@ export function FeedbackForm({ operation, onSaved }: { operation: OperationRecor
       <div className="space-y-1.5">
         <Label htmlFor="operation-effective" className="block">建议有效性</Label>
         <div className="grid grid-cols-[minmax(0,8rem)_minmax(0,7rem)] items-stretch gap-3">
-          <Select value={effectiveness} disabled={saving} onValueChange={(value) => { setEffectiveness(value); setMessage(""); }}>
+          <Select
+            value={effectiveLocked ? "true" : effectiveness}
+            disabled={saving || effectiveLocked}
+            onValueChange={(value) => { setEffectiveness(value); setMessage(""); }}
+          >
             <SelectTrigger id="operation-effective"><SelectValue /></SelectTrigger>
             <SelectContent position="item-aligned">
               <SelectItem value="unknown">未判断</SelectItem>
@@ -62,6 +68,11 @@ export function FeedbackForm({ operation, onSaved }: { operation: OperationRecor
           </Select>
           <Button type="submit" disabled={saving}><Save aria-hidden />{saving ? "保存中…" : "保存反馈"}</Button>
         </div>
+        {effectiveLocked && (
+          <p className="text-xs text-muted-foreground">
+            已沉淀为经验案例 {operation.experienceId}，如需改判有效性请先在经验案例库中删除对应案例（仍可补充备注与评价）。
+          </p>
+        )}
       </div>
       {message && <p role="status" className="text-sm text-success">{message}</p>}
       {error && <p role="alert" className="text-sm text-critical">{error}</p>}

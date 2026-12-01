@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { BookOpen, ClipboardList, History, LibraryBig, Settings2 } from "lucide-react";
+import { Award, BookOpen, ClipboardList, History, LibraryBig, Settings2 } from "lucide-react";
 import { AdviceHistoryLog } from "@/components/AdviceHistory";
 import { Catalog } from "@/components/admin/Catalog";
 import { KnowledgeEditor } from "@/components/admin/KnowledgeEditor";
 import { RuleEditor } from "@/components/admin/RuleEditor";
 import { TermEditor } from "@/components/admin/TermEditor";
+import { ExperienceLog } from "@/components/ExperienceLibrary";
 import { OperationLog } from "@/components/OperationRecords";
 import { TermProvider } from "@/components/Term";
 import { Button } from "@/components/ui/button";
@@ -43,6 +44,7 @@ export function AdminPage({ setpoint, onChange }: { setpoint?: number; onChange:
           <TabsTrigger value="knowledge" className="gap-2"><BookOpen aria-hidden className="size-4" /> 知识库</TabsTrigger>
           <TabsTrigger value="terms" className="gap-2"><LibraryBig aria-hidden className="size-4" /> 术语库</TabsTrigger>
           <TabsTrigger value="limits" className="gap-2"><Settings2 aria-hidden className="size-4" /> 规则参数</TabsTrigger>
+          <TabsTrigger value="experiences" className="gap-2"><Award aria-hidden className="size-4" /> 经验案例库</TabsTrigger>
           <TabsTrigger value="advice-history" className="gap-2"><History aria-hidden className="size-4" /> 历史建议</TabsTrigger>
           <TabsTrigger value="operations" className="gap-2"><ClipboardList aria-hidden className="size-4" /> 操作记录</TabsTrigger>
         </TabsList>
@@ -75,13 +77,22 @@ export function AdminPage({ setpoint, onChange }: { setpoint?: number; onChange:
             </Catalog>
           ) : unavailable}
         </TabsContent>
-        <TabsContent value="limits" className={`${paneClass} overflow-y-auto`}>
+        <TabsContent value="limits" className={paneClass}>
           {data ? (
-            <RuleEditor limits={data.limits} setpoint={setpoint} onSaved={(limits) => {
-              setData((current) => current ? { ...current, limits } : current);
-              onChange();
-            }} />
+            <RuleEditor
+              limits={data.limits}
+              ruleMeta={data.ruleMeta}
+              ruleHistory={data.ruleHistory}
+              setpoint={setpoint}
+              onSaved={({ limits, ruleMeta, ruleHistory }) => {
+                setData((current) => current ? { ...current, limits, ruleMeta, ruleHistory } : current);
+                onChange();
+              }}
+            />
           ) : unavailable}
+        </TabsContent>
+        <TabsContent value="experiences" className={paneClass}>
+          <ExperienceLog onChanged={onChange} />
         </TabsContent>
         <TabsContent value="advice-history" className={paneClass}>
           <TermProvider terms={data?.terms ?? []}><AdviceHistoryLog /></TermProvider>
