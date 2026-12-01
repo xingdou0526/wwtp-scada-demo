@@ -132,13 +132,12 @@ export function AdviceCard({ advice, doAdjustment, onFocusAdjustment, onAction }
             <ExplainText text={advice.title} />
           </h3>
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
-            <span>{advice.id}</span>
-            {advice.ruleCode && (
+            {advice.ruleVersion && (
               <Badge variant="outline" className="h-5 px-1.5 font-mono text-[11px] font-normal">
-                {advice.ruleCode}{advice.ruleVersion ? ` · ${advice.ruleVersion}` : ""}
+                规则版本 {advice.ruleVersion}
               </Badge>
             )}
-            <span>· 现实时间剩余约 {remaining}</span>
+            <span>{advice.ruleVersion ? "· " : ""}现实时间剩余约 {remaining}</span>
           </div>
         </header>
 
@@ -195,7 +194,7 @@ export function AdviceCard({ advice, doAdjustment, onFocusAdjustment, onAction }
                   <p className="mt-1 text-success">{exp.outcome.headline}</p>
                   <details className="mt-1.5">
                     <summary className="cursor-pointer select-none text-[11px] font-medium text-muted-foreground hover:text-foreground">
-                      查看经验心得（{exp.id} · {exp.confirmedBy}确认）
+                      查看经验心得（{exp.confirmedBy}确认）
                     </summary>
                     <p className="mt-1 rounded bg-card px-2 py-1.5 text-xs text-muted-foreground">{exp.summary}</p>
                   </details>
@@ -209,7 +208,7 @@ export function AdviceCard({ advice, doAdjustment, onFocusAdjustment, onAction }
           <div className="flex flex-col gap-1 text-sm leading-relaxed">
             {advice.forecast.doRange && <p><ExplainText text={`DO 预计区间：${advice.forecast.doRange}（${advice.forecast.responseMinutes}）`} /></p>}
             {advice.forecast.nh4Trend && <p><ExplainText text={`氨氮趋势：${advice.forecast.nh4Trend}`} /></p>}
-            {advice.forecast.energyDeltaPct && <p><ExplainText text={`能耗变化：${advice.forecast.energyDeltaPct}`} /></p>}
+            {advice.forecast.energyDeltaPct && <p><ExplainText text={`预计电耗变化：${advice.forecast.energyDeltaPct}`} /></p>}
             {advice.forecast.note && <p><ExplainText text={advice.forecast.note} /></p>}
           </div>
         </Section>

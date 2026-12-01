@@ -8,12 +8,13 @@ const MAX_EXPERIENCES = 200;
 export const ALLOWED_EXPERIENCE_TAGS = Object.freeze([
   "进水氨氮冲击",
   "夜间低负荷",
+  "低负荷降耗",
   "过曝气控总氮",
+  "常规低氧",
+  "节能降耗",
   "冬季低温",
   "夏季高温",
   "暴雨冲击",
-  "节能降耗",
-  "常规低氧",
 ]);
 
 export const DEFAULT_EXPERIENCES = Object.freeze([
@@ -21,11 +22,11 @@ export const DEFAULT_EXPERIENCES = Object.freeze([
     id: "EXP-001",
     operationId: null,
     sourceType: "seed",
-    title: "夜间低负荷小步节能控氧（2.0→1.8）",
+    title: "夜间低负荷小步控氧降耗（2.0→1.8）",
     direction: "lower",
     ruleCode: "R-AER-02",
-    tags: ["夜间低负荷", "节能降耗"],
-    summary: "夜间进水水量回落至 600 m³/h 左右、氨氮总负荷偏低且出水氨氮裕量充足时，小步下调 DO 目标 0.2 mg/L，可稳定降低风机电耗且出水氨氮无明显波动。",
+    tags: ["夜间低负荷", "低负荷降耗"],
+    summary: "夜间进水瞬时流量回落至 600 m³/h 左右、进水氨氮负荷偏低且出水氨氮裕量充足时，小步下调 DO 目标值 0.2 mg/L，可稳定降低风机电耗且出水氨氮无明显波动。",
     context: {
       flow: 580,
       infNh4: 21.2,
@@ -46,7 +47,7 @@ export const DEFAULT_EXPERIENCES = Object.freeze([
       effNh4: 0.3,
       effTn: 11.75,
       power: 31.8,
-      headline: "风量 -115 m³/h、功率 -7.4 kW，出水氨氮稳定 0.30 mg/L",
+      headline: "曝气风量 -115 m³/h、功率 -7.4 kW，出水氨氮稳定 0.30 mg/L",
     },
     enabled: true,
     confirmedBy: "工艺专家（预置）",
@@ -61,7 +62,7 @@ export const DEFAULT_EXPERIENCES = Object.freeze([
     direction: "lower",
     ruleCode: "R-AER-03",
     tags: ["过曝气控总氮"],
-    summary: "好氧区 DO 长期偏高导致内回流带氧推高出水总氮时，在确认出水氨氮裕量充足且非低温期后，适度下调 DO 目标 0.2 mg/L，既保护反硝化脱氮又减少无效曝气。",
+    summary: "好氧区 DO 测量值长期偏高导致内回流带氧推高出水总氮时，在确认出水氨氮裕量充足后，适度下调 DO 目标值 0.2 mg/L，既保护反硝化脱氮又减少无效曝气。",
     context: {
       flow: 880,
       infNh4: 24.5,
@@ -122,14 +123,11 @@ export function inferOperationTags(operation) {
     else tags.push("常规低氧");
   } else {
     if (/总氮/.test(operation.title ?? "") || effTn >= 12.5) tags.push("过曝气控总氮");
-    if (flow <= 700 || load <= 18 || /低负荷|节能/.test(operation.title ?? "")) {
+    if (flow <= 700 || load <= 18 || /低负荷|降耗|节能/.test(operation.title ?? "")) {
       tags.push("夜间低负荷");
-      tags.push("节能降耗");
+      tags.push("低负荷降耗");
     }
   }
-  if (flow >= 1200) tags.push("暴雨冲击");
-  if (temp < 15) tags.push("冬季低温");
-  else if (temp >= 28) tags.push("夏季高温");
 
   return [...new Set(tags)].slice(0, 4);
 }
@@ -226,7 +224,7 @@ export function openExperienceStore(file = process.env.WWTP_EXPERIENCE_FILE || d
       const defaultTags = inferOperationTags(operation);
       const defaultTitle = `${operation.title.replace(/^建议/, "")}（${from.toFixed(1)}→${to.toFixed(1)}）`;
       const defaultSummary = operation.feedback?.evaluation || operation.operatorNote ||
-        `类似工况下将 DO 目标从 ${from.toFixed(1)} 调至 ${to.toFixed(1)} mg/L，复评验证有效。`;
+        `类似工况下将 DO 目标值从 ${from.toFixed(1)} 调至 ${to.toFixed(1)} mg/L，复评验证有效。`;
 
       const title = cleanText(input.title ?? defaultTitle, "经验标题", 80, true);
       const summary = cleanText(input.summary ?? defaultSummary, "经验心得", 600, true);

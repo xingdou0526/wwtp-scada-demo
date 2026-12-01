@@ -1,8 +1,5 @@
 import { useState } from "react";
-import {
-  Activity, ChevronDown, CloudRain, Fan, FlaskConical, Gauge, GaugeCircle, Moon,
-  RotateCcw, Snowflake, Sparkles, Sun, Unplug, Waves, Zap,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Moon, RotateCcw, Sparkles, Waves, Zap } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -13,52 +10,39 @@ import type { FaultState, PresetKey, ScenarioState } from "@/lib/types";
 
 const PRESETS: { key: PresetKey; label: string; title: string }[] = [
   { key: "shock", label: "① 冲击保达标", title: "复位并进入进水氨氮冲击待调节状态" },
-  { key: "night", label: "② 夜间节能", title: "复位并进入夜间低负荷待节能下调状态" },
-  { key: "fault", label: "③ 异常防误调", title: "复位并进入多仪表异常拦截调节并发排查状态" },
+  { key: "night", label: "② 低负荷降耗", title: "复位并进入低负荷工况待降耗下调状态" },
+  { key: "fault", label: "③ 异常防误调", title: "复位并进入 DO 与风量仪表异常拦截调节状态" },
 ];
 
 const SCENARIOS = [
-  { key: "storm", label: "暴雨冲击", icon: CloudRain },
-  { key: "night", label: "夜间低负荷", icon: Moon },
   { key: "shock", label: "进水氨氮冲击", icon: Zap },
+  { key: "night", label: "夜间低负荷", icon: Moon },
 ] as const;
 
-const FAULTS = [
-  { key: "doDrift", label: "DO 探头漂移", icon: Gauge },
-  { key: "doStuck", label: "DO 数值卡死", icon: GaugeCircle },
-  { key: "doSpike", label: "DO 瞬时跳变", icon: Activity },
-  { key: "doOffline", label: "DO 数据中断", icon: Unplug },
-  { key: "airflowFeedback", label: "风量反馈异常", icon: Fan },
-] as const;
+const FAULT_LABELS: { key: keyof FaultState; label: string }[] = [
+  { key: "doDrift", label: "DO 探头漂移" },
+  { key: "doStuck", label: "DO 数值卡死" },
+  { key: "doSpike", label: "DO 瞬时跳变" },
+  { key: "doOffline", label: "DO 数据中断" },
+  { key: "airflowFeedback", label: "曝气风量信号异常" },
+];
 
 interface Props {
   scenario: ScenarioState;
   fault: FaultState;
   activePreset: PresetKey | null;
   onScenario: (key: keyof ScenarioState, enabled: boolean) => Promise<void> | void;
-  onFault: (key: keyof FaultState, enabled: boolean) => Promise<void> | void;
+  onClearFaults: () => Promise<void> | void;
   onPreset: (preset: PresetKey) => Promise<void> | void;
   onReset: () => Promise<void> | void;
 }
 
-const SEASONS = {
-  normal: { label: "季节：常温", icon: Sun },
-  winter: { label: "冬季低温", icon: Snowflake },
-  summer: { label: "夏季高温", icon: Sun },
-} as const;
-
-export function ScenarioBar({ scenario, fault, activePreset, onScenario, onFault, onPreset, onReset }: Props) {
+export function ScenarioBar({ scenario, fault, activePreset, onScenario, onClearFaults, onPreset, onReset }: Props) {
   const [expanded, setExpanded] = useState(() => window.matchMedia("(min-width: 768px)").matches);
   const [resetting, setResetting] = useState(false);
-  const season = scenario.winter ? "winter" : scenario.summer ? "summer" : "normal";
-  const { icon: SeasonIcon, label: seasonLabel } = SEASONS[season];
-  const active = Object.values(scenario).filter(Boolean).length + Object.values(fault).filter(Boolean).length;
-
-  function cycleSeason() {
-    if (season === "normal") return onScenario("winter", true);
-    if (season === "winter") return onScenario("summer", true);
-    return onScenario("summer", false);
-  }
+  const [clearingFaults, setClearingFaults] = useState(false);
+  const scenarioActive = SCENARIOS.filter(({ key }) => Boolean(scenario[key])).length;
+  const activeFaults = FAULT_LABELS.filter(({ key }) => Boolean(fault[key]));
 
   async function confirmReset() {
     if (resetting) return;
@@ -70,13 +54,28 @@ export function ScenarioBar({ scenario, fault, activePreset, onScenario, onFault
     }
   }
 
+  async function handleClearFaults() {
+    if (clearingFaults) return;
+    setClearingFaults(true);
+    try {
+      await onClearFaults();
+    } finally {
+      setClearingFaults(false);
+    }
+  }
+
   return (
     <section aria-label="工况模拟控制" className="control-panel rounded-xl border">
       <header className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Waves aria-hidden className="size-4 text-primary" />
           <h2 className="text-sm font-semibold">工况模拟</h2>
-          {active > 0 && <Badge variant="secondary">已启用 {active}</Badge>}
+          {scenarioActive > 0 && <Badge variant="secondary">外部因素 {scenarioActive}</Badge>}
+          {activeFaults.length > 0 && (
+            <Badge variant="outline" className="gap-1 border-warning/40 bg-warning/10 text-warning">
+              <AlertTriangle aria-hidden className="size-3" /> 仪表异常 {activeFaults.length}
+            </Badge>
+          )}
         </div>
         <div className="flex items-center gap-1">
           <AlertDialog>
@@ -137,10 +136,6 @@ export function ScenarioBar({ scenario, fault, activePreset, onScenario, onFault
             <section aria-label="外部因素" className="space-y-1.5">
               <h3 className="text-[11px] font-medium text-muted-foreground">外部因素</h3>
               <div className="flex flex-wrap gap-1.5">
-                <Button type="button" size="sm" variant={season === "normal" ? "outline" : "secondary"} className="w-29"
-                  onClick={() => void cycleSeason()} title="常温、冬季、夏季循环切换">
-                  <SeasonIcon aria-hidden /> {seasonLabel}
-                </Button>
                 {SCENARIOS.map(({ key, label, icon: Icon }) => (
                   <Button key={key} type="button" size="sm" variant={scenario[key] ? "secondary" : "outline"} className="w-29"
                     aria-pressed={Boolean(scenario[key])} onClick={() => void onScenario(key, !scenario[key])}>
@@ -149,17 +144,30 @@ export function ScenarioBar({ scenario, fault, activePreset, onScenario, onFault
                 ))}
               </div>
             </section>
-            <section aria-label="数据异常" className="space-y-1.5">
-              <h3 className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground"><FlaskConical aria-hidden className="size-3" /> 数据异常</h3>
-              <div className="flex flex-wrap gap-1.5">
-                {FAULTS.map(({ key, label, icon: Icon }) => (
-                  <Button key={key} type="button" size="sm" variant={fault[key] ? "destructive" : "outline"} className="w-28"
-                    aria-pressed={Boolean(fault[key])} onClick={() => void onFault(key, !fault[key])}>
-                    <Icon aria-hidden /> {label}
+            {activeFaults.length > 0 && (
+              <section aria-label="当前模拟异常" className="space-y-1.5">
+                <h3 className="flex items-center gap-1 text-[11px] font-medium text-warning">
+                  <AlertTriangle aria-hidden className="size-3" /> 当前模拟仪表异常（已拦截曝气调节）
+                </h3>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {activeFaults.map(({ key, label }) => (
+                    <Badge key={key} variant="outline" className="h-8 border-warning/40 bg-warning/10 px-2.5 text-xs font-medium text-warning">
+                      {label}
+                    </Badge>
+                  ))}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={clearingFaults}
+                    className="border-success/40 text-success hover:bg-success/10 hover:text-success"
+                    onClick={() => void handleClearFaults()}
+                  >
+                    <CheckCircle2 aria-hidden className="size-3.5" /> 恢复仪表正常
                   </Button>
-                ))}
-              </div>
-            </section>
+                </div>
+              </section>
+            )}
           </div>
         </div>
       </div>

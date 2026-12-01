@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { AlertCircle, Droplets, Eye, EyeOff, Lock, ShieldCheck, User } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Lock, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -97,19 +97,11 @@ export function LoginPage({
 
   return (
     <div className="app-canvas flex min-h-dvh flex-col overflow-y-auto px-4 py-6 sm:justify-center sm:px-6 sm:py-10">
-      <main className="page-enter mx-auto w-full max-w-md space-y-5">
-        <header className="flex flex-col items-center gap-3 text-center">
-          <span className="grid size-12 place-items-center rounded-2xl border border-primary/30 bg-card text-primary shadow-sm">
-            <Droplets aria-hidden className="size-6" />
-          </span>
-          <div className="space-y-1">
-            <h1 id="login-title" className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-              水质净化厂智能曝气辅助决策
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              大亚湾第一水质净化厂三期 MBR · 辅助决策中控平台
-            </p>
-          </div>
+      <main className="page-enter mx-auto w-full max-w-md space-y-6">
+        <header className="text-center">
+          <h1 id="login-title" className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+            大亚湾第一水质净化厂曝气智能体
+          </h1>
         </header>
 
         <section className="rounded-2xl border bg-card p-6 shadow-sm sm:p-7">
@@ -121,13 +113,6 @@ export function LoginPage({
             onSubmit={handleSubmit}
             className="space-y-5"
           >
-            <div className="space-y-1">
-              <h2 className="text-base font-semibold text-foreground">运行账号登录</h2>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                请使用授权账号登录中控台与后台，调节动作将自动记录操作人。
-              </p>
-            </div>
-
             {bannerMessage && (
               <div
                 role="alert"
@@ -224,15 +209,10 @@ export function LoginPage({
             </div>
 
             <Button type="submit" disabled={busy} className="h-12 w-full text-base font-medium">
-              {busy ? "正在验证…" : "登录中控台"}
+              {busy ? "登录中…" : "登录"}
             </Button>
           </form>
         </section>
-
-        <footer className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
-          <ShieldCheck aria-hidden className="size-4 shrink-0 text-success" />
-          <span>AI 仅提供辅助建议，设备调节由值班人员确认执行</span>
-        </footer>
       </main>
     </div>
   );

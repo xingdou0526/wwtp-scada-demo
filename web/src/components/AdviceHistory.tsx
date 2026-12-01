@@ -3,7 +3,7 @@ import type { DateRange } from "@daypicker/react";
 import { History, Inbox, RefreshCw, RotateCcw, SearchX, X } from "lucide-react";
 import { AdviceHistoryDetail, StatusBadge, TimeStamp } from "@/components/advice-history/AdviceHistoryDetail";
 import { HistoryDateFilter } from "@/components/advice-history/HistoryDateFilter";
-import { STATUS_LABELS, type AdviceHistoryRecord } from "@/components/advice-history/types";
+import { ADVICE_TYPES, STATUS_LABELS, type AdviceHistoryRecord } from "@/components/advice-history/types";
 import { ExplainText } from "@/components/Term";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -84,7 +84,7 @@ export function AdviceHistoryLog() {
               <Label htmlFor={`${fieldId}-search`} className="sr-only">搜索历史建议</Label>
               <Input
                 ref={searchInput} id={`${fieldId}-search`} className={cn("bg-card", query && "pr-9")}
-                type="search" placeholder="搜索编号、规则或标题" value={query} onChange={(event) => setQuery(event.target.value)}
+                type="search" placeholder="搜索标题、依据或状态" value={query} onChange={(event) => setQuery(event.target.value)}
               />
               {query && (
                 <Button
@@ -133,7 +133,7 @@ export function AdviceHistoryLog() {
                   onClick={() => setSelectedId(record.id)}
                 >
                   <span className="flex w-full flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
-                    <span>{record.id}{record.ruleCode ? ` · ${record.ruleCode}` : ""}</span>
+                    <span>{ADVICE_TYPES[record.type]}</span>
                     <StatusBadge status={record.status} />
                   </span>
                   <span className="text-sm leading-snug break-words"><ExplainText text={record.title} insideButton /></span>

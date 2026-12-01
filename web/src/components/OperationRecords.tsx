@@ -140,7 +140,7 @@ export function OperationLog({ operationId }: { operationId?: string }) {
               id="operation-search"
               type="search"
               className="bg-card"
-              placeholder="搜索编号、建议或备注"
+              placeholder="搜索建议、操作人或备注"
               value={query}
               onChange={(event) => handleFilters(filter, event.target.value)}
             />
@@ -163,8 +163,8 @@ export function OperationLog({ operationId }: { operationId?: string }) {
                     aria-pressed={selected?.id === operation.id}
                     onClick={() => setSelectedId(operation.id)}
                   >
-                    <span className="flex w-full items-center justify-between gap-1 text-xs text-muted-foreground">
-                      {operation.adviceId}
+                    <span className="flex w-full items-center justify-between gap-1 text-xs text-muted-foreground tabular-nums">
+                      <span>DO 目标值 {operation.during.from.toFixed(1)} → {operation.during.to.toFixed(1)}</span>
                       <ReviewBadge operation={operation} />
                     </span>
                     <span className="text-sm leading-snug">{operation.title}</span>

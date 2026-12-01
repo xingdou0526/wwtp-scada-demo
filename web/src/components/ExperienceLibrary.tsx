@@ -117,7 +117,7 @@ export function ExperienceLog({ initialId, onChanged }: { initialId?: string; on
                     onClick={() => setSelectedId(item.id)}
                   >
                     <span className="flex w-full items-center justify-between gap-1 text-xs text-muted-foreground">
-                      <span className="font-mono">{item.id}</span>
+                      <span>{item.sourceType === "operation" ? "复评沉淀" : "典型预置"}</span>
                       <Badge variant="secondary" className={item.enabled ? "bg-success/10 text-[10px] text-success" : "text-[10px] text-muted-foreground"}>
                         {item.enabled ? "已启用" : "已停用"}
                       </Badge>

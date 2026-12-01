@@ -52,7 +52,7 @@ export function AdvicePanel({ activeAdvices, doAdjustment, monitorStatus, onFocu
           <Bot className="size-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-bold">智能辅助曝气决策助手</h2>
+          <h2 className="text-sm font-bold">智能曝气辅助决策助手</h2>
         </div>
         {activeAdvices.length > 0 ? (
           <Badge
@@ -165,7 +165,7 @@ export function AdvicePanel({ activeAdvices, doAdjustment, monitorStatus, onFocu
                   {monitorStatus?.title ?? "暂无待处理建议"}
                 </p>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  {monitorStatus?.detail ?? "我会持续监测 DO、进水负荷与出水氨氮。出现异常时，将在此给出调节建议、判断依据和预计效果。"}
+                  {monitorStatus?.detail ?? "我会持续监测好氧区 DO 测量值、进水氨氮负荷、曝气风量、出水氨氮与出水总氮。出现异常时，将在此给出调节建议、判断依据和预计效果。"}
                 </p>
               </div>
             </article>

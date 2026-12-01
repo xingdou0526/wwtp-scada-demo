@@ -83,7 +83,6 @@ export function DoAdjustment({ advice, currentSetpoint, available, hasNewAdvice,
             <span className="text-muted-foreground">调节前 <strong className="ml-1 text-foreground">{advice.from.toFixed(1)}</strong> mg/L</span>
             <ArrowRight aria-hidden className="size-4 text-primary" />
             <span className="text-muted-foreground">{executed ? "已调至" : "建议调至"} <strong className="ml-1 text-foreground">{advice.to.toFixed(1)}</strong> mg/L</span>
-            <span className="ml-auto text-xs text-muted-foreground">{advice.id}</span>
           </div>
           {executed ? (
             <div className="flex flex-wrap items-center justify-between gap-2">

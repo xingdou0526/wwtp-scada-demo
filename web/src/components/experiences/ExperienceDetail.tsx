@@ -17,7 +17,7 @@ import { formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 const COMPARE_ROWS = [
-  { key: "do", label: "好氧区 DO", unit: "mg/L", digits: 2 },
+  { key: "do", label: "好氧区 DO 测量值", unit: "mg/L", digits: 2 },
   { key: "airflow", label: "曝气风量", unit: "m³/h", digits: 0 },
   { key: "effNh4", label: "出水氨氮", unit: "mg/L", digits: 2 },
   { key: "effTn", label: "出水总氮", unit: "mg/L", digits: 2 },
@@ -113,12 +113,11 @@ export function ExperienceDetail({ experience, onUpdated, onDeleted }: {
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-card px-4 py-3 sm:px-5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-xs font-semibold text-primary">{experience.id}</span>
           <Badge variant="secondary" className={experience.enabled ? "bg-success/10 text-success" : "text-muted-foreground"}>
             {experience.enabled ? "参与决策参考" : "已停用参考"}
           </Badge>
           <Badge variant="outline" className="text-[11px] font-normal">
-            {experience.sourceType === "operation" ? `源自 ${experience.operationId}` : "典型预置案例"}
+            {experience.sourceType === "operation" ? "人工复评沉淀" : "典型预置案例"}
           </Badge>
         </div>
 
@@ -247,11 +246,11 @@ export function ExperienceDetail({ experience, onUpdated, onDeleted }: {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-sm font-semibold">调节动作与工况画像</h4>
             <span className="inline-flex items-center gap-1.5 rounded-md bg-card px-2.5 py-1 text-sm font-semibold text-primary tabular-nums">
-              DO 目标 {experience.action.from.toFixed(1)} <ArrowRight aria-hidden className="size-3.5" /> {experience.action.to.toFixed(1)} mg/L
+              DO 目标值 {experience.action.from.toFixed(1)} <ArrowRight aria-hidden className="size-3.5" /> {experience.action.to.toFixed(1)} mg/L
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs tabular-nums sm:grid-cols-4">
-            <div className="rounded bg-card px-2.5 py-2"><span className="text-muted-foreground">进水流量</span><strong className="mt-0.5 block text-sm">{experience.context.flow} m³/h</strong></div>
+            <div className="rounded bg-card px-2.5 py-2"><span className="text-muted-foreground">进水瞬时流量</span><strong className="mt-0.5 block text-sm">{experience.context.flow} m³/h</strong></div>
             <div className="rounded bg-card px-2.5 py-2"><span className="text-muted-foreground">进水氨氮负荷</span><strong className="mt-0.5 block text-sm">{experience.context.infNh4Load} kg/h</strong></div>
             <div className="rounded bg-card px-2.5 py-2"><span className="text-muted-foreground">进水水温</span><strong className="mt-0.5 block text-sm">{experience.context.temp} ℃</strong></div>
             <div className="rounded bg-card px-2.5 py-2"><span className="text-muted-foreground">复评窗口</span><strong className="mt-0.5 block text-sm">{experience.outcome.reviewMinutes} 仿真分钟</strong></div>

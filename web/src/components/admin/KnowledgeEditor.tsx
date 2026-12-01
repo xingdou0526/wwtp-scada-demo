@@ -7,10 +7,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { KNOWLEDGE_FILE_LIMIT, type KnowledgeEntry, type KnowledgeInput } from "@/lib/admin";
 
+const KNOWLEDGE_SCENES: Record<string, string> = {
+  "KB-AER-001": "提曝气与负荷观察",
+  "KB-AER-002": "仪表异常排查",
+  "KB-AER-003": "低负荷控氧降耗",
+  "KB-AER-004": "DO 正常氨氮排查",
+};
+
+function generateKnowledgeId() {
+  return `KB-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+}
+
 export function KnowledgeEditor({ entry, editing, formId, save, busy }: CatalogActions & { entry?: KnowledgeEntry }) {
-  const [draft, setDraft] = useState<KnowledgeInput>(entry ?? { id: "", title: "", format: "text", content: "" });
+  const [draft, setDraft] = useState<KnowledgeInput>(() => entry ?? { id: generateKnowledgeId(), title: "", format: "text", content: "" });
   const [importing, setImporting] = useState(false);
   const [importFeedback, setImportFeedback] = useState<{ message: string; error?: boolean }>();
+  const sceneLabel = entry ? KNOWLEDGE_SCENES[entry.id] : undefined;
 
   function change<K extends keyof KnowledgeInput>(key: K, value: KnowledgeInput[K]) {
     setDraft((previous) => ({ ...previous, [key]: value }));
@@ -41,9 +53,9 @@ export function KnowledgeEditor({ entry, editing, formId, save, busy }: CatalogA
     return (
       <article className="space-y-4">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <Badge variant="outline" className="font-mono">{entry.id}</Badge>
+          {sceneLabel && <Badge variant="outline" className="border-primary/30 bg-primary/8 text-primary">适用场景：{sceneLabel}</Badge>}
           <Badge variant="secondary">{entry.format === "markdown" ? "Markdown" : "纯文本"}</Badge>
-          {entry.ruleLinked && <span>该条目由仿真建议引用，编号固定、不可删除。</span>}
+          {entry.ruleLinked && <span>与首页辅助决策「查看参考规程」实时联动，修改保存后立即生效。</span>}
         </div>
         <div className="space-y-1.5">
           <h4 className="text-xs font-medium text-muted-foreground">正文内容</h4>
@@ -64,13 +76,13 @@ export function KnowledgeEditor({ entry, editing, formId, save, busy }: CatalogA
         if (!busy && !importing) void save(draft);
       }}
     >
-      {entry?.ruleLinked && <p className="text-xs text-muted-foreground">该条目由仿真建议引用，编号固定。</p>}
-      <div className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
-        <div className="space-y-1.5">
-          <Label htmlFor="knowledge-id">条目编号</Label>
-          <Input id="knowledge-id" required maxLength={40} placeholder="KB-AER-005" className="bg-card" value={draft.id} readOnly={Boolean(entry)} disabled={busy} onChange={(event) => change("id", event.target.value.toUpperCase())} />
-        </div>
-        <div className="space-y-1.5">
+      {entry?.ruleLinked && (
+        <p className="text-xs text-muted-foreground">
+          {sceneLabel ? `适用场景：${sceneLabel}。` : ""}修改标题或正文并保存后，首页辅助决策中的「查看参考规程」将立即展示最新内容。
+        </p>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="knowledge-title">标题</Label>
           <Input id="knowledge-title" required maxLength={100} className="bg-card" value={draft.title} disabled={busy} onChange={(event) => change("title", event.target.value)} />
         </div>

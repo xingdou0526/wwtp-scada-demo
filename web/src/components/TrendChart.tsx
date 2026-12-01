@@ -68,17 +68,21 @@ function plotTrend(
   referenceSeries?: (number | null)[],
   secondaryPoints?: (number | null)[],
 ) {
+  const primaryValues = points.filter((point): point is number => point !== null && Number.isFinite(point));
+  const dataMin = primaryValues.length ? Math.min(...primaryValues) : null;
+  const dataMax = primaryValues.length ? Math.max(...primaryValues) : null;
   const values = [
-    ...points,
+    ...primaryValues,
     ...(referenceSeries ?? []),
     ...(secondaryPoints ?? []),
   ].filter((point): point is number => point !== null && Number.isFinite(point));
   if (reference !== undefined && Number.isFinite(reference)) values.push(reference);
   let min = values.length ? Math.min(...values) : 0;
   let max = values.length ? Math.max(...values) : 1;
+  const nonNegative = min >= 0;
   const range = Math.max(max - min, 0.5);
   const padding = range * 0.12;
-  min -= padding;
+  min = nonNegative ? Math.max(0, min - padding) : min - padding;
   max = Number.isFinite(max + padding) ? max + padding : max;
   const getY = (value: number) => HEIGHT - PADDING - ((value - min) / (max - min)) * (HEIGHT - 2 * PADDING);
   const step = WIDTH / Math.max(1, points.length - 1);
@@ -92,6 +96,8 @@ function plotTrend(
     secondaryLine: secondary?.line ?? "",
     min,
     max,
+    dataMin,
+    dataMax,
     refY: reference === undefined ? undefined : getY(reference),
   };
 }
@@ -130,7 +136,7 @@ export function TrendChart({
   const activeIndex = index === null || !points.length ? null : Math.min(index, points.length - 1);
   const sample = activeIndex === null ? null : plot.positions[activeIndex];
   const currentIndex = activeIndex ?? Math.max(0, points.length - 1);
-  const digits = unit === "m³/h" ? 0 : 2;
+  const digits = unit === "m³/h" ? 0 : unit === "kW" ? 1 : 2;
   const sampleValue = points[currentIndex];
   const secondaryValue = secondary?.points[currentIndex];
   const sampleTime = clockMinutes?.[currentIndex];
@@ -168,6 +174,7 @@ export function TrendChart({
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
         <span className="text-xs font-medium text-muted-foreground">{title}</span>
         <span className="font-semibold tabular-nums" style={{ color }}>
+          <span className="mr-1 text-[11px] font-normal text-muted-foreground">实时：</span>
           {current}<span className="ml-1 text-[10px] font-normal text-muted-foreground">{unit}</span>
         </span>
       </figcaption>
@@ -243,7 +250,9 @@ export function TrendChart({
               <span className="size-1.5 rounded-full bg-critical" />调节点 {markerPoints.length}
             </span>
           )}
-          {!reference && !secondary && markerPoints.length === 0 && <span>{plot.min.toFixed(1)} – {plot.max.toFixed(1)} {unit}</span>}
+          {!reference && !secondary && markerPoints.length === 0 && plot.dataMin !== null && plot.dataMax !== null && (
+            <span>波动 {plot.dataMin.toFixed(digits)} – {plot.dataMax.toFixed(digits)} {unit}</span>
+          )}
         </span>
         <span>{lastTime === undefined ? "当前" : formatClock(lastTime)}</span>
       </div>

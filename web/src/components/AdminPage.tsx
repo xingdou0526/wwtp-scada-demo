@@ -12,6 +12,13 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fetchManagement, type ManagementData } from "@/lib/admin";
 
+const KNOWLEDGE_SCENES: Record<string, string> = {
+  "KB-AER-001": "提曝气与负荷观察",
+  "KB-AER-002": "仪表异常排查",
+  "KB-AER-003": "低负荷控氧降耗",
+  "KB-AER-004": "DO 正常氨氮排查",
+};
+
 export function AdminPage({ setpoint, onChange }: { setpoint?: number; onChange: () => void }) {
   const [data, setData] = useState<ManagementData>();
   const [error, setError] = useState("");
@@ -53,8 +60,13 @@ export function AdminPage({ setpoint, onChange }: { setpoint?: number; onChange:
             <Catalog
               items={data.knowledge}
               resource="knowledge"
-              singular="条目"
-              describe={(entry) => ({ title: entry.title, detail: entry.id, linked: entry.ruleLinked })}
+              singular="规程"
+              allowCreate={false}
+              describe={(entry) => ({
+                title: entry.title,
+                detail: KNOWLEDGE_SCENES[entry.id] ? `适用：${KNOWLEDGE_SCENES[entry.id]}` : (entry.format === "markdown" ? "Markdown" : "纯文本"),
+                linked: entry.ruleLinked,
+              })}
               changeItems={(knowledge) => setData((current) => current ? { ...current, knowledge } : current)}
             >
               {(entry, actions) => <KnowledgeEditor entry={entry} {...actions} />}

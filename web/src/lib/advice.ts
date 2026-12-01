@@ -6,7 +6,7 @@ export const DO_ADJUSTMENT = {
   nodeId: "biological-stage",
   panelId: "biological-adjustment",
   label: "好氧区 DO 目标值",
-  buttonLabel: "调节 DO",
+  buttonLabel: "模拟曝气调节",
 };
 
 export interface DoAdjustmentAdvice {

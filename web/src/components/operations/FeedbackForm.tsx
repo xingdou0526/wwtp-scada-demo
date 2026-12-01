@@ -70,7 +70,7 @@ export function FeedbackForm({ operation, onSaved }: { operation: OperationRecor
         </div>
         {effectiveLocked && (
           <p className="text-xs text-muted-foreground">
-            已沉淀为经验案例 {operation.experienceId}，如需改判有效性请先在经验案例库中删除对应案例（仍可补充备注与评价）。
+            已沉淀为经验案例，如需改判有效性请先在经验案例库中删除对应案例（仍可补充备注与评价）。
           </p>
         )}
       </div>

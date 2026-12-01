@@ -4,11 +4,8 @@ import { requestJson } from "@/lib/api";
 export const EXPERIENCE_TAG_OPTIONS = [
   "进水氨氮冲击",
   "夜间低负荷",
+  "低负荷降耗",
   "过曝气控总氮",
-  "冬季低温",
-  "夏季高温",
-  "暴雨冲击",
-  "节能降耗",
   "常规低氧",
 ] as const;
 

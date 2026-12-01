@@ -356,7 +356,13 @@ export function createApp({
 
   router.post("/api/fault", (req, res) => {
     const { type, enabled } = req.body ?? {};
-    const ok = sim.injectFault(type, enabled);
+    let ok = false;
+    if (type === "all" && enabled === false) {
+      for (const key of Object.keys(sim.state.fault)) sim.injectFault(key, false);
+      ok = true;
+    } else {
+      ok = sim.injectFault(type, enabled);
+    }
     if (!ok) return res.status(400).json({ error: "未知异常类型" });
     activePreset = null;
     secondsIntoTick = 0;
@@ -403,7 +409,7 @@ export function createApp({
     if (linked && req.body && Object.hasOwn(req.body, "effective") && req.body.effective !== true) {
       return res.status(409).json({
         ok: false,
-        error: `该操作已沉淀为经验案例（${linked.id}），如需修改有效性请先在经验案例库中删除对应案例`,
+        error: "该操作已沉淀为经验案例，如需修改有效性请先在经验案例库中删除对应案例",
       });
     }
     const result = advisor.updateFeedback(req.params.id, req.body);

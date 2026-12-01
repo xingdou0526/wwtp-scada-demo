@@ -17,8 +17,8 @@ function defaultTagsFor(operation: OperationRecord): string[] {
     else tags.push("常规低氧");
   } else {
     if (/总氮/.test(operation.title)) tags.push("过曝气控总氮");
-    if (/低负荷|节能/.test(operation.title)) {
-      tags.push("夜间低负荷", "节能降耗");
+    if (/低负荷|降耗|节能/.test(operation.title)) {
+      tags.push("夜间低负荷", "低负荷降耗");
     }
   }
   if (!tags.length) tags.push(to > from ? "进水氨氮冲击" : "夜间低负荷");
@@ -35,7 +35,7 @@ function defaultSummaryFor(operation: OperationRecord) {
   const note = operation.operatorNote?.trim();
   if (feedback) return feedback;
   if (note) return note;
-  return `经复评与人工核对有效：相似工况下将 DO 目标从 ${operation.during.from.toFixed(1)} 调至 ${operation.during.to.toFixed(1)} mg/L。`;
+  return `经复评与人工核对有效：相似工况下将 DO 目标值从 ${operation.during.from.toFixed(1)} 调至 ${operation.during.to.toFixed(1)} mg/L。`;
 }
 
 export function PrecipitateCard({
@@ -59,7 +59,7 @@ export function PrecipitateCard({
           <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
           <div className="space-y-0.5 text-sm">
             <p className="font-semibold text-success">
-              已由人工确认沉淀为经验案例（<span className="font-mono">{operation.experienceId}</span>）
+              已由人工确认沉淀为经验案例
             </p>
             <p className="text-xs text-muted-foreground">
               后续再次出现相似工况时，该经验将自动匹配并展示在 AI 辅助建议中供值班人员参考。

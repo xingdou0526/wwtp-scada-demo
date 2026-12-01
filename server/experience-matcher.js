@@ -6,12 +6,10 @@ function inferCurrentTags(state, advice) {
   if (state.scenario.shock || load >= 30 || advice.ruleCode === "R-AER-01B") tags.push("进水氨氮冲击");
   if (state.scenario.night || (state.influent.flow < 700 && load <= 18)) {
     tags.push("夜间低负荷");
+    tags.push("低负荷降耗");
     tags.push("节能降耗");
   }
   if (advice.ruleCode === "R-AER-03" || state.effluent.tn >= 12.5) tags.push("过曝气控总氮");
-  if (state.scenario.storm || state.influent.flow >= 1200) tags.push("暴雨冲击");
-  if (state.scenario.winter || state.influent.temp < 15) tags.push("冬季低温");
-  if (state.scenario.summer || state.influent.temp >= 28) tags.push("夏季高温");
   if (advice.ruleCode === "R-AER-01A" && !tags.includes("进水氨氮冲击")) tags.push("常规低氧");
   return new Set(tags);
 }

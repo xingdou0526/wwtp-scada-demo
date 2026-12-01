@@ -8,7 +8,7 @@ import {
   type AdviceHistoryRecord, type HistoryStatus,
 } from "@/components/advice-history/types";
 import { DO_ADJUSTMENT } from "@/lib/advice";
-import { formatClock, formatDateTime, formatTick } from "@/lib/time";
+import { formatClock, formatDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 export function StatusBadge({ status }: { status: HistoryStatus }) {
@@ -26,21 +26,18 @@ export function TimeStamp({ value }: { value?: string | null }) {
   return value ? <time dateTime={value} className="tabular-nums">{formatDateTime(value)}</time> : <>—</>;
 }
 
-function TimelineItem({ label, timestamp, tick, clockMinutes }: {
+function TimelineItem({ label, timestamp, clockMinutes }: {
   label: string;
   timestamp?: string | null;
-  tick?: number | null;
   clockMinutes?: number | null;
 }) {
   return (
     <div>
       <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 text-sm"><TimeStamp value={timestamp} /></dd>
-      {(tick != null || clockMinutes != null) && (
+      {clockMinutes != null && (
         <dd className="text-xs text-muted-foreground tabular-nums">
-          {clockMinutes != null && `仿真 ${formatClock(clockMinutes)}`}
-          {clockMinutes != null && tick != null && " · "}
-          {tick != null && formatTick(tick)}
+          仿真时刻 {formatClock(clockMinutes)}
         </dd>
       )}
     </div>
@@ -53,7 +50,7 @@ export function AdviceHistoryDetail({ record }: { record: AdviceHistoryRecord })
     { label: "预计 DO", value: forecast?.doRange },
     { label: "响应时间", value: forecast?.responseMinutes },
     { label: "氨氮趋势", value: forecast?.nh4Trend },
-    { label: "电耗变化", value: forecast?.energyDeltaPct },
+    { label: "预计电耗变化", value: forecast?.energyDeltaPct },
     { label: "说明", value: forecast?.note },
   ].filter((row): row is { label: string; value: string } => Boolean(row.value));
   const endExplanation = END_REASONS[endReason ?? invalidatedBy ?? ""];
@@ -62,11 +59,10 @@ export function AdviceHistoryDetail({ record }: { record: AdviceHistoryRecord })
     <article className="advice-enter min-w-0 space-y-4 p-4 sm:p-5">
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">{record.id}</span>
           <StatusBadge status={record.status} />
-          {record.ruleCode && (
+          {record.ruleVersion && (
             <Badge variant="outline" className="h-5 px-1.5 font-mono text-[11px] font-normal">
-              {record.ruleCode}{record.ruleVersion ? ` · ${record.ruleVersion}` : ""}
+              规则版本 {record.ruleVersion}
             </Badge>
           )}
           <span className="text-xs text-muted-foreground">{ADVICE_TYPES[record.type]}</span>
@@ -75,14 +71,14 @@ export function AdviceHistoryDetail({ record }: { record: AdviceHistoryRecord })
         <h3 className="text-lg font-semibold break-words"><ExplainText text={record.title} /></h3>
         {endExplanation && (
           <p className="text-sm text-muted-foreground">
-            {endExplanation}。{record.supersededBy && `后续建议为 ${record.supersededBy}。`}
+            {endExplanation}。
           </p>
         )}
       </header>
 
       <dl className="grid gap-3 rounded-lg border bg-muted/60 p-3 sm:grid-cols-2">
-        <TimelineItem label="生成时间" timestamp={record.createdAt} tick={record.createdTick} clockMinutes={record.createdClockMinutes} />
-        <TimelineItem label="结束时间" timestamp={record.endedAt} tick={record.endedTick} clockMinutes={record.endedClockMinutes} />
+        <TimelineItem label="生成时间" timestamp={record.createdAt} clockMinutes={record.createdClockMinutes} />
+        <TimelineItem label="结束时间" timestamp={record.endedAt} clockMinutes={record.endedClockMinutes} />
       </dl>
 
       {action && (

@@ -16,16 +16,16 @@ const DEFAULT_RULE_META = Object.freeze({
 });
 
 const LIMIT_LABELS = Object.freeze({
-  doSetpointMin: "DO 目标下限",
-  doSetpointMax: "DO 目标上限",
+  doSetpointMin: "DO 目标值下限",
+  doSetpointMax: "DO 目标值上限",
   doSetpointStep: "常规调整步长",
   emergencyStep: "高负荷应急步长",
-  airflowMin: "风量下限",
-  airflowMax: "风量上限",
-  nh4InternalLimit: "出水氨氮内控",
-  tnInternalLimit: "出水总氮内控",
+  airflowMin: "曝气风量下限",
+  airflowMax: "曝气风量上限",
+  nh4InternalLimit: "出水氨氮内控上限",
+  tnInternalLimit: "出水总氮内控上限",
   lowTempThreshold: "低温保护水温",
-  lowLoadNh4Max: "低负荷氨氮上限",
+  lowLoadNh4Max: "低负荷进水氨氮负荷上限",
   minExecuteInterval: "最小调节间隔",
   reviewAfter: "复评等待时间",
 });

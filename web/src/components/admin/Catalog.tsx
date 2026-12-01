@@ -18,16 +18,17 @@ export interface CatalogActions {
   save: (form: unknown) => Promise<void>;
 }
 
-export function Catalog<T extends { id: string }>({ items, resource, singular, describe, changeItems, children }: {
+export function Catalog<T extends { id: string }>({ items, resource, singular, allowCreate = true, describe, changeItems, children }: {
   items: T[];
   resource: "knowledge" | "terms";
   singular: string;
+  allowCreate?: boolean;
   describe: (item: T) => { title: string; detail: string; linked?: boolean };
   changeItems: (items: T[]) => void;
   children: (item: T | undefined, actions: CatalogActions) => ReactNode;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(items[0]?.id ?? null);
-  const [editing, setEditing] = useState(items.length === 0);
+  const [editing, setEditing] = useState(items.length === 0 && allowCreate);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ message: string; error?: boolean }>();
@@ -111,9 +112,11 @@ export function Catalog<T extends { id: string }>({ items, resource, singular, d
         <div className="shrink-0 space-y-3 border-b p-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold">{singular}列表 <span className="ml-1 text-xs font-normal text-muted-foreground">{items.length}</span></h3>
-            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={startCreate}>
-              <Plus aria-hidden className="size-3.5" /> 新增{singular}
-            </Button>
+            {allowCreate && (
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={startCreate}>
+                <Plus aria-hidden className="size-3.5" /> 新增{singular}
+              </Button>
+            )}
           </div>
           <Label htmlFor={`${resource}-search`} className="sr-only">搜索{singular}</Label>
           <Input id={`${resource}-search`} type="search" className="bg-card" placeholder={`搜索${singular}`} value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -185,11 +188,11 @@ export function Catalog<T extends { id: string }>({ items, resource, singular, d
                   </AlertDialog>
                 )}
               </>
-            ) : (
+            ) : allowCreate ? (
               <Button key="catalog-create" type="button" size="sm" disabled={busy} onClick={startCreate}>
                 <Plus aria-hidden className="size-3.5" /> 新增{singular}
               </Button>
-            )}
+            ) : null}
           </div>
         </header>
 

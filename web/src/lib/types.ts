@@ -28,7 +28,17 @@ export interface SimState {
   scenario: ScenarioState;
   fault: FaultState;
   influent: { flow: number; cod: number; nh4: number; temp: number };
-  bio: { do: number; doSetpoint: number; mlss: number; airflow: number; airflowDemand: number; our: number };
+  bio: {
+    do: number;
+    doSetpoint: number;
+    mlss: number;
+    aerobicReturnTn?: number;
+    aerobicNh4?: number;
+    aerobicNo3?: number;
+    airflow: number;
+    airflowDemand: number;
+    our: number;
+  };
   measured: { do: number | null; doQuality: Quality; doFaultType: DoFaultType; airflow: number; airflowQuality: Quality };
   membrane: { tmp: number; flux: number };
   effluent: { nh4: number; cod: number; tn: number; tp: number };

@@ -12,7 +12,7 @@ export function KnowledgeReference({ id }: { id: string }) {
     <Dialog>
       <DialogTrigger asChild>
         <Button type="button" variant="link" size="sm" className="h-auto self-start p-0 text-xs">
-          <BookOpen aria-hidden className="size-3.5" /> 知识条目 {id}
+          <BookOpen aria-hidden className="size-3.5" /> 查看参考规程
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
@@ -38,8 +38,12 @@ function KnowledgeArticle({ id }: { id: string }) {
   return (
     <>
       <DialogHeader className="pr-6">
-        <DialogTitle>{entry?.title ?? "建议引用的知识条目"}</DialogTitle>
-        <DialogDescription>{id}{entry?.updatedAt && ` · 更新于 ${formatDateTime(entry.updatedAt)}`}</DialogDescription>
+        <DialogTitle>{entry?.title ?? "建议引用的参考规程"}</DialogTitle>
+        {entry?.updatedAt ? (
+          <DialogDescription>更新于 {formatDateTime(entry.updatedAt)}</DialogDescription>
+        ) : (
+          <DialogDescription className="sr-only">建议引用的工艺运行规程详情</DialogDescription>
+        )}
       </DialogHeader>
       {error && <p role="alert" className="text-sm text-critical">{error}</p>}
       {!entry && !error && <p role="status" className="text-sm text-muted-foreground">正在读取知识条目…</p>}

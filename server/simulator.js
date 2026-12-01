@@ -36,7 +36,17 @@ export function createSimulation(configuredLimits = LIMITS, { random = Math.rand
     scenario: { storm: false, winter: false, summer: false, night: false, shock: false },
     fault: { doDrift: false, doStuck: false, doSpike: false, doOffline: false, airflowFeedback: false },
     influent: { flow: BASE.flow, cod: BASE.cod, nh4: BASE.nh4, temp: BASE.temp },
-    bio: { do: 2.0, doSetpoint: initialSetpoint, mlss: 10000, airflow: 1100, airflowDemand: 1100, our: 0 },
+    bio: {
+      do: 2.0,
+      doSetpoint: initialSetpoint,
+      mlss: 10000,
+      aerobicReturnTn: 9.05,
+      aerobicNh4: 0.36,
+      aerobicNo3: 7.42,
+      airflow: 1100,
+      airflowDemand: 1100,
+      our: 0,
+    },
     measured: { do: 2.0, doQuality: "good", doFaultType: null, airflow: 1100, airflowQuality: "good" },
     membrane: { tmp: 18, flux: 15 },
     effluent: { nh4: 0.3, cod: 9, tn: 11.5, tp: 0.2 },
@@ -89,6 +99,13 @@ export function createSimulation(configuredLimits = LIMITS, { random = Math.rand
     // DO 一阶响应（时间常数约 15 分钟）
     bio.do += (doEquilibrium - bio.do) * 0.065;
     bio.do = Math.max(0, bio.do);
+
+    // 好氧区常规稳定态监测指标（平缓自然波动，不消耗随机种子、不干扰曝气决策规则）
+    const t = state.tick;
+    bio.mlss = 10000 + Math.sin(t * 0.09) * 38 + Math.cos(t * 0.23) * 18;
+    bio.aerobicReturnTn = 9.05 + Math.sin(t * 0.11 + 0.7) * 0.14 + Math.cos(t * 0.27) * 0.06;
+    bio.aerobicNh4 = 0.36 + Math.sin(t * 0.13 + 1.4) * 0.03 + Math.cos(t * 0.31) * 0.015;
+    bio.aerobicNo3 = 7.42 + Math.sin(t * 0.11 + 0.5) * 0.12 + Math.cos(t * 0.29) * 0.05;
   }
 
   function updateEffluent() {
