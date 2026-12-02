@@ -27,7 +27,6 @@ function formatDelta(value: number, unit: string, digits: number) {
 
 function ShockCompareCard({ item }: { item: CompareScenario }) {
   const { fixed, assisted, delta } = item;
-  const reducedOver = delta.overLimitMinutes < 0;
   const reducedNh4 = delta.maxNh4 < -0.005;
 
   return (
@@ -36,15 +35,10 @@ function ShockCompareCard({ item }: { item: CompareScenario }) {
         <div className="space-y-0.5">
           <h3 className="text-sm font-semibold">进水氨氮冲击保达标</h3>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            模拟 60 分钟高氨氮冲击并持续观测 180 仿真分钟，验证多参数分级提曝气对压低出水峰值与缩短超内控上限时长的作用。
+            模拟 60 分钟高氨氮冲击并持续观测 180 仿真分钟，对比分级提曝气在稳住溶解氧与压低出水氨氮峰值上的效果。
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {reducedOver && (
-            <Badge variant="secondary" className="bg-success/10 text-success">
-              超内控上限减少 {Math.abs(delta.overLimitMinutes)} min
-            </Badge>
-          )}
           {reducedNh4 && (
             <Badge variant="secondary" className="bg-success/10 text-success">
               氨氮峰值 {delta.maxNh4.toFixed(2)} mg/L
@@ -59,7 +53,7 @@ function ShockCompareCard({ item }: { item: CompareScenario }) {
             <TableRow>
               <TableHead scope="col" className="h-9 px-2.5">评估指标</TableHead>
               <TableHead scope="col" className="h-9 px-2.5 text-right">常规运行（DO 目标值 {fixed.finalSetpoint.toFixed(1)}）</TableHead>
-              <TableHead scope="col" className="h-9 px-2.5 text-right">AI 辅助决策</TableHead>
+              <TableHead scope="col" className="h-9 px-2.5 text-right">智能体辅助决策</TableHead>
               <TableHead scope="col" className="h-9 px-2.5 text-right">差值</TableHead>
             </TableRow>
           </TableHeader>
@@ -88,14 +82,6 @@ function ShockCompareCard({ item }: { item: CompareScenario }) {
                 {formatDelta(delta.maxTn, "mg/L", 2)}
               </TableCell>
             </TableRow>
-            <TableRow>
-              <th scope="row" className="px-2.5 py-2 text-left font-medium">出水超内控上限时长</th>
-              <TableCell className="px-2.5 py-2 text-right">{fixed.overLimitMinutes} min</TableCell>
-              <TableCell className="px-2.5 py-2 text-right font-semibold">{assisted.overLimitMinutes} min</TableCell>
-              <TableCell className={cn("px-2.5 py-2 text-right font-medium", delta.overLimitMinutes < 0 ? "text-success" : "")}>
-                {delta.overLimitMinutes > 0 ? `+${delta.overLimitMinutes}` : delta.overLimitMinutes} min
-              </TableCell>
-            </TableRow>
           </TableBody>
         </Table>
       </div>
@@ -111,17 +97,17 @@ function MonthlyEnergyCard() {
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-0.5">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-            <Zap aria-hidden className="size-4 text-primary" /> 近 30 天曝气电耗对比
+            <Zap aria-hidden className="size-4 text-primary" /> 长周期综合收益优化
           </h3>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            电耗优化体现为长周期综合收益（低谷精准降耗与高峰保达标净效），以下为按单系列日均工况推演的近一月参考对照。
+            以下近 30 天曝气电耗对比仅为演示参考，非现场真实效果；正式上线后将对接现场电表按实际月度电耗统计。
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           <Badge variant="secondary" className="bg-success/10 text-success tabular-nums">
             预计月节电 {MONTHLY_SAVED_PCT}%（-{MONTHLY_SAVED_KWH.toLocaleString()} kWh）
           </Badge>
-          <Badge variant="outline" className="text-muted-foreground">长周期示例推演</Badge>
+          <Badge variant="outline" className="text-muted-foreground">演示参考</Badge>
         </div>
       </header>
 
@@ -133,7 +119,7 @@ function MonthlyEnergyCard() {
           </dd>
         </div>
         <div className="rounded-lg border bg-muted/60 px-3 py-2.5">
-          <dt className="text-xs text-muted-foreground">AI 辅助决策月电耗</dt>
+          <dt className="text-xs text-muted-foreground">智能体辅助决策月电耗</dt>
           <dd className="mt-1 text-base font-semibold text-primary tabular-nums">
             {MONTHLY_AI_KWH.toLocaleString()}<span className="ml-1 text-xs font-normal text-muted-foreground">kWh</span>
           </dd>
@@ -154,7 +140,7 @@ function MonthlyEnergyCard() {
               <span aria-hidden className="inline-block size-2.5 rounded-xs bg-muted-foreground/35" />常规运行
             </span>
             <span className="flex items-center gap-1.5">
-              <span aria-hidden className="inline-block size-2.5 rounded-xs bg-primary" />AI 辅助决策
+              <span aria-hidden className="inline-block size-2.5 rounded-xs bg-primary" />智能体辅助决策
             </span>
           </span>
         </div>
@@ -178,10 +164,6 @@ function MonthlyEnergyCard() {
           })}
         </div>
       </div>
-
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
-        说明：当前为按单系列日均水量与风机稳态功率推演的近一月演示参考；正式上线后对接现场鼓风机分项电表，按实际月度累计电耗与吨水电耗统计。
-      </p>
     </section>
   );
 }
@@ -241,7 +223,7 @@ export function EffectCompareDialog() {
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
         <DialogHeader className="pr-8 text-left">
           <DialogTitle>曝气辅助决策效果对比</DialogTitle>
-          <DialogDescription>从「短期抗冲击保达标」与「近 30 天长周期曝气电耗」两个维度评估辅助决策价值。</DialogDescription>
+          <DialogDescription>从「短期抗冲击保达标」与「长周期综合收益优化」两个维度评估智能体辅助决策价值。</DialogDescription>
         </DialogHeader>
         <CompareBody />
       </DialogContent>
