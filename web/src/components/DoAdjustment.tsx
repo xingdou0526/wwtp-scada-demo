@@ -3,10 +3,32 @@ import { ArrowRight, CheckCircle2, RefreshCw, SlidersHorizontal } from "lucide-r
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import {
+  Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { DO_ADJUSTMENT, type DoAdjustmentAdvice } from "@/lib/advice";
 import { postJson } from "@/lib/api";
 import type { StateResponse } from "@/lib/types";
+
+const CUSTOM_NOTE_VALUE = "__custom__";
+const EMPTY_NOTE_VALUE = "__none__";
+
+const RAISE_NOTE_OPTIONS = [
+  "已核对进水氨氮负荷与 DO 走势，同意按建议上调 DO 目标值保达标",
+  "高负荷冲击持续，已确认风机有增风裕量，同步在原中控上调目标值",
+  "出水氨氮逼近内控上限，优先按建议提曝气稳住硝化，30 分钟后复核",
+  "已结合交接班情况与现场巡检核实，按建议上调 DO 目标值",
+  "参考历史同类冲击经验，先按建议执行上调并同步盯控出水总氮",
+] as const;
+
+const LOWER_NOTE_OPTIONS = [
+  "已核对低负荷进水与出水氨氮裕量，同意按建议小步下调 DO 目标值降耗",
+  "夜间好氧区 DO 持续富余，现场风量平稳，同步在原中控下调目标值",
+  "为防过曝气推高出水总氮，已确认出水氨氮裕量充足并执行控氧下调",
+  "已参考历史低负荷成功经验，按建议小步回调并在 30 分钟后复评",
+  "当前负荷平稳无冲击迹象，同意小步下调 DO 目标值并密切跟踪曲线",
+] as const;
 
 export function DoAdjustment({ advice, currentSetpoint, available, hasNewAdvice, onSwitchToLatest, onRefresh, onClose, children }: {
   advice: DoAdjustmentAdvice | null;
@@ -18,21 +40,34 @@ export function DoAdjustment({ advice, currentSetpoint, available, hasNewAdvice,
   onClose: () => void;
   children: ReactNode;
 }) {
+  const isLower = Boolean(advice && advice.to < advice.from);
+  const presetOptions = isLower ? LOWER_NOTE_OPTIONS : RAISE_NOTE_OPTIONS;
   const panel = useRef<HTMLElement>(null);
-  const [note, setNote] = useState("");
+  const customInput = useRef<HTMLTextAreaElement>(null);
+  const [noteMode, setNoteMode] = useState<string>(presetOptions[0]);
+  const [customNote, setCustomNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [executed, setExecuted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const disabled = !available || busy;
+  const isCustom = noteMode === CUSTOM_NOTE_VALUE;
+  const resolvedNote = noteMode === EMPTY_NOTE_VALUE ? "" : isCustom ? customNote.trim() : noteMode;
   const unavailableMessage = hasNewAdvice
     ? "检测到新的可执行调节建议，可立即切换核对。"
     : advice
-      ? "当前建议已不可执行，请查看 AI 侧栏的最新状态。"
-      : "暂无可执行的调节建议。AI 给出可执行建议后，可在此核对并确认。";
+      ? "当前建议已不可执行，请查看智能体侧栏的最新状态。"
+      : "暂无可执行的调节建议。智能体给出可执行建议后，可在此核对并确认。";
 
   useEffect(() => {
     panel.current?.focus();
   }, []);
+
+  function handleModeChange(value: string) {
+    setNoteMode(value);
+    if (value === CUSTOM_NOTE_VALUE) {
+      window.requestAnimationFrame(() => customInput.current?.focus());
+    }
+  }
 
   async function execute(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,7 +78,7 @@ export function DoAdjustment({ advice, currentSetpoint, available, hasNewAdvice,
     try {
       const res = await postJson<{ ok: true; snapshot?: StateResponse }>(
         `/api/advice/${encodeURIComponent(advice.id)}/execute`,
-        { operatorNote: note },
+        { operatorNote: resolvedNote },
       );
       snapshot = res.snapshot;
       setExecuted(true);
@@ -96,19 +131,58 @@ export function DoAdjustment({ advice, currentSetpoint, available, hasNewAdvice,
               )}
             </div>
           ) : (
-            <form className="space-y-3" onSubmit={execute}>
+            <form aria-labelledby="biological-adjustment-title" className="space-y-3" onSubmit={execute}>
               <div className="space-y-1.5">
-                <Label htmlFor="biological-operator-note">人工备注（可选）</Label>
-                <Textarea
-                  id="biological-operator-note"
-                  value={note}
-                  onChange={(event) => setNote(event.target.value)}
-                  placeholder="备注将写入操作记录"
-                  rows={2}
-                  maxLength={1000}
-                  disabled={disabled}
-                />
+                <Label htmlFor="biological-operator-note">人工确认备注（可选）</Label>
+                <p id="biological-note-hint" className="text-xs text-muted-foreground">
+                  可从下方快速选择常用现场说明，或切换为「自定义输入」手写备注，提交后写入操作记录。
+                </p>
+                <Select name="operatorNotePreset" value={noteMode} disabled={disabled} onValueChange={handleModeChange}>
+                  <SelectTrigger
+                    id="biological-operator-note"
+                    aria-describedby="biological-note-hint"
+                    className="h-auto min-h-9 bg-card text-left whitespace-normal"
+                  >
+                    <SelectValue placeholder="请选择或自定义备注" />
+                  </SelectTrigger>
+                  <SelectContent position="popper" className="max-w-[calc(100vw-2rem)]">
+                    <SelectGroup>
+                      <SelectLabel>{isLower ? "常用控氧降耗备注" : "常用提曝气保达标备注"}</SelectLabel>
+                      {presetOptions.map((option) => (
+                        <SelectItem key={option} value={option} className="whitespace-normal leading-snug">
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                    <SelectSeparator />
+                    <SelectGroup>
+                      <SelectLabel>其他方式</SelectLabel>
+                      <SelectItem value={CUSTOM_NOTE_VALUE}>自定义输入…</SelectItem>
+                      <SelectItem value={EMPTY_NOTE_VALUE}>暂不填写备注</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
               </div>
+              {isCustom && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="biological-operator-custom-note">自定义备注内容</Label>
+                  <Textarea
+                    ref={customInput}
+                    id="biological-operator-custom-note"
+                    name="customOperatorNote"
+                    value={customNote}
+                    onChange={(event) => setCustomNote(event.target.value)}
+                    aria-describedby="biological-custom-note-hint"
+                    placeholder="请输入现场核查情况或人工调节说明（最多 1000 字）"
+                    rows={2}
+                    maxLength={1000}
+                    disabled={disabled}
+                  />
+                  <p id="biological-custom-note-hint" className="text-xs text-muted-foreground">
+                    提交后将原样写入操作记录，留空则按无备注提交。
+                  </p>
+                </div>
+              )}
               {error && <p role="alert" className="text-sm text-critical">{error}</p>}
               <div className="flex flex-wrap items-center gap-3">
                 <Button type="submit" size="sm" className="w-24" disabled={disabled}>{busy ? "执行中…" : "确认调节"}</Button>
